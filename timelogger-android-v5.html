@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="nb" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#020617" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Timelogger" />
+  <title>Timelogger &amp; Avvik v5</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    html, body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overscroll-behavior-y: contain;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+    }
+    .hidden { display: none !important; }
+    .btn-press {
+      transition: transform 0.1s ease, box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+      cursor: pointer;
+    }
+    .btn-press:active { transform: scale(0.97); }
+    .glass-card {
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.94) 0%, rgba(15, 23, 42, 0.98) 100%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .animate-pulse-dot { animation: pulse-dot 1.4s ease-in-out infinite; }
+    @keyframes sheet-up {
+      from { opacity: 0; transform: translateY(18px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-enter { animation: sheet-up 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .hold-btn { position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; }
+    .hold-fill {
+      position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+      background: rgba(255, 255, 255, 0.25);
+      pointer-events: none;
+      transition: width 0s linear;
+    }
+    .hold-label { position: relative; z-index: 1; }
+    .no-select { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-900 text-slate-100 antialiased selection:bg-emerald-500/30">
+  <div id="toast-container" class="fixed top-3 left-1/2 -translate-x-1/2 z-[120] flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <div class="max-w-lg mx-auto min-h-screen flex flex-col px-3.5 pt-3 pb-8 gap-3">
+    <!-- TOPP-LINJE -->
+    <header class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+        <button id="btn-project-pill" type="button" title="Velg prosjekt og se info"
+          class="btn-press inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-xs font-bold text-amber-300 max-w-[165px] shadow-sm">
+          <span id="project-pill-label" class="truncate">Velg prosjekt</span>
+        </button>
+        <button id="btn-user-pill" type="button" title="Din profil og historikk"
+          class="btn-press inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-xs font-bold text-sky-300 max-w-[140px] shadow-sm">
+          <span id="user-pill-label" class="truncate">Håkon</span>
+        </button>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Kjempe lite kontaktsymbol -->
+        <button id="btn-open-contacts" type="button" title="Kontaktliste"
+          class="btn-press w-7 h-7 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700/90 flex items-center justify-center text-[11px] leading-none text-slate-300">☎</button>
+        <button id="btn-open-calc" type="button" title="Kalkulator (hold eller dobbeltrykk for regnestykke)"
+          class="btn-press px-2.5 h-8 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-xs font-bold text-emerald-300 no-select">🧮</button>
+        <button id="btn-open-admin" type="button" title="Administrator"
+          class="btn-press w-8 h-8 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-xs leading-none">🛡️</button>
+      </div>
+    </header>
+
+    <!-- KLADD-VARSEL -->
+    <div id="draft-banner" class="hidden rounded-2xl border border-amber-500/50 bg-amber-950/50 px-3.5 py-2.5 flex items-center justify-between gap-2">
+      <div class="text-xs font-bold text-amber-200 truncate">Avvikskladd ligger ulagret</div>
+      <button id="btn-resume-draft" type="button" class="btn-press px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-[11px] font-black shrink-0">Åpne kladd</button>
+    </div>
+
+    <!-- ANGRE-RAD (5 SEKUNDER) -->
+    <div id="undo-bar" class="hidden rounded-2xl border border-sky-500/40 bg-sky-950/60 px-3.5 py-2 flex items-center justify-between gap-2">
+      <span id="undo-text" class="text-xs font-semibold text-sky-100 truncate">Handling utført</span>
+      <button id="btn-undo" type="button" class="btn-press px-3 py-1 rounded-lg bg-sky-500 text-slate-950 text-xs font-black shrink-0">Angre (5s)</button>
+    </div>
+
+    <!-- STATUS & TELLERE -->
+    <section id="status-card" class="glass-card border border-slate-800 rounded-2xl p-3.5 transition-all duration-300">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="status-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-slate-800/90 text-slate-300 border border-slate-700">
+            <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+            <span id="status-text">Ikke startet</span>
+          </span>
+          <span id="active-extra-label" class="hidden text-[11px] font-bold text-sky-300 bg-sky-950/70 border border-sky-500/40 px-2.5 py-1 rounded-full truncate max-w-[130px]"></span>
+        </div>
+        <span id="live-clock" class="font-mono text-base font-extrabold text-white tracking-tight tabular-nums bg-slate-950/80 border border-slate-800 px-3 py-1 rounded-xl">--:--:--</span>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl px-2.5 py-2 text-center">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-400/90">Netto arbeid</div>
+          <div id="counter-net" class="font-mono text-lg font-black text-white tabular-nums mt-0.5">00:00:00</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl px-2.5 py-2 text-center">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-amber-400/90">Pause</div>
+          <div id="counter-pause" class="font-mono text-lg font-black text-white tabular-nums mt-0.5">00:00:00</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl px-2.5 py-2 text-center">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-sky-400/90">Tillegg</div>
+          <div id="counter-extra" class="font-mono text-lg font-black text-white tabular-nums mt-0.5">00:00:00</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOVEDKNAPPER -->
+    <section class="flex flex-col gap-2.5">
+      <button id="btn-start-shift" type="button"
+        class="btn-press w-full min-h-[68px] rounded-2xl bg-emerald-600 hover:bg-emerald-500 border border-emerald-400/60 text-white shadow-lg flex items-center justify-center px-4">
+        <div class="text-center">
+          <div class="text-lg font-black tracking-wide leading-tight">Start skift</div>
+          <div class="text-[11px] font-semibold text-emerald-100/80">Registrer ankomst og start tidtaking</div>
+        </div>
+      </button>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="btn-pause" type="button" disabled
+          class="btn-press min-h-[62px] rounded-2xl bg-amber-500 hover:bg-amber-400 border border-amber-300/70 text-slate-950 font-black text-sm disabled:opacity-40 disabled:pointer-events-none">Pause</button>
+        <button id="btn-extra" type="button" disabled
+          class="btn-press min-h-[62px] rounded-2xl bg-sky-600 hover:bg-sky-500 border border-sky-400/60 text-white font-black text-sm disabled:opacity-40 disabled:pointer-events-none">Tilleggsarbeid</button>
+      </div>
+
+      <!-- AVVIK: enkelt trykk = skjema, dobbeltrykk = hurtiglogg (kun ett enkelt notat) -->
+      <button id="btn-deviation" type="button"
+        class="btn-press w-full min-h-[58px] rounded-2xl bg-rose-600 hover:bg-rose-500 border border-rose-400/60 text-white px-4 flex flex-col items-center justify-center no-select">
+        <span class="font-black text-base leading-tight">Registrer avvik</span>
+        <span class="text-[10px] text-rose-100/80 font-medium">Dobbeltrykk for hurtiglogg (ett notat)</span>
+      </button>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="btn-open-daily-report" type="button"
+          class="btn-press min-h-[48px] rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-emerald-200 px-3">
+          Dagens utførelse
+        </button>
+        <button id="btn-ptt" type="button"
+          class="btn-press min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 border border-indigo-400/60 text-white text-xs font-bold px-3 truncate">
+          PTT / Walkie-talkie
+        </button>
+      </div>
+    </section>
+
+    <!-- NOTATBOK & LOGG (erstatter gammelt logg/historie-område; historie ligger på bruker) -->
+    <section class="glass-card border border-slate-800 rounded-2xl p-3 flex-1 flex flex-col gap-3">
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+        <button id="tab-notebook" type="button" class="btn-press py-2.5 rounded-lg text-xs font-extrabold uppercase bg-slate-800 text-white">Notatbok</button>
+        <button id="tab-log" type="button" class="btn-press py-2.5 rounded-lg text-xs font-extrabold uppercase text-slate-400">Logg <span id="badge-log-count">0</span></button>
+      </div>
+
+      <!-- PANEL: NOTATBOK (hold inne notatområdet for snakk-til-skrift, slipp for å stoppe) -->
+      <div id="panel-notebook" class="flex flex-col gap-2.5">
+        <div id="notebook-hold-zone" class="rounded-xl border-2 border-dashed border-slate-700 bg-slate-950/90 p-2.5 flex flex-col gap-2 transition-colors no-select">
+          <div class="flex items-center justify-between gap-2">
+            <span id="notebook-voice-status" class="text-[11px] font-bold text-slate-400">Hold inne notatområdet for tale (slipp for å stoppe)</span>
+            <span id="notebook-voice-dot" class="hidden w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse-dot shrink-0"></span>
+          </div>
+          <textarea id="notebook-textarea" rows="3" placeholder="Skriv notat eller hold inne området for snakk til skrift..."
+            class="w-full bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none resize-none"></textarea>
+          <div class="flex items-center justify-between gap-2">
+            <button id="btn-notebook-save" type="button" class="btn-press px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white">Lagre notat</button>
+            <button id="btn-notebook-clear" type="button" class="hold-btn px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-rose-300">
+              <span class="hold-fill"></span>
+              <span class="hold-label">Slett</span>
+            </button>
+          </div>
+        </div>
+        <div id="notebook-voice-error" class="hidden text-[11px] text-amber-300 bg-amber-950/50 border border-amber-500/40 rounded-lg px-2.5 py-1.5"></div>
+        <div id="notebook-list" class="flex flex-col gap-1.5 max-h-48 overflow-y-auto"></div>
+      </div>
+
+      <!-- PANEL: LOGG (kun dagens logg; full historikk er flyttet inn på bruker) -->
+      <div id="panel-log" class="hidden flex-col gap-2">
+        <div id="log-list" class="flex flex-col gap-2"></div>
+      </div>
+    </section>
+
+    <footer class="pt-1">
+      <button id="btn-end-shift" type="button" disabled
+        class="btn-press w-full min-h-[54px] rounded-2xl bg-slate-900 hover:bg-rose-950/80 border border-rose-500/50 text-rose-300 font-black text-sm uppercase disabled:opacity-35 disabled:pointer-events-none">
+        Avslutt arbeid
+      </button>
+    </footer>
+  </div>
+
+  <!-- MODAL: PROSJEKT (Brukere kan KUN velge + se utvidet info; opprettelse kun i Admin) -->
+  <div id="modal-project" class="hidden fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-2 sm:p-4">
+    <div class="modal-enter bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 flex flex-col gap-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-black">Velg prosjekt</h2>
+        <button data-close-modal="modal-project" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold">Lukk</button>
+      </div>
+      <div id="project-list" class="flex flex-col gap-2"></div>
+      <div id="project-detail-box" class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-300 flex flex-col gap-1"></div>
+      <p class="text-[11px] text-slate-400">Nye prosjekter legges inn i Administrator.</p>
+    </div>
+  </div>
+
+  <!-- MODAL: BRUKER (Profil + lagret historikk med detaljer og redigering) -->
+  <div id="modal-user" class="hidden fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-2 sm:p-4">
+    <div class="modal-enter bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 flex flex-col gap-3 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-black">Min profil &amp; historikk</h2>
+        <button data-close-modal="modal-user" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold">Lukk</button>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+        <button id="user-tab-profile" type="button" class="py-2 rounded-lg text-xs font-bold bg-slate-800 text-white">Profil</button>
+        <button id="user-tab-history" type="button" class="py-2 rounded-lg text-xs font-bold text-slate-400">Historikk</button>
+      </div>
+      <div id="user-panel-profile" class="flex flex-col gap-2.5">
+        <input id="input-user-name" type="text" placeholder="Fullt navn" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+        <input id="input-user-email" type="email" placeholder="E-postadresse" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+        <input id="input-user-team" type="text" placeholder="Arbeidslag / rolle" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+        <button id="btn-save-user" type="button" class="btn-press py-3 rounded-xl bg-sky-600 font-black text-sm">Lagre profil</button>
+      </div>
+      <div id="user-panel-history" class="hidden flex-col gap-2.5">
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="btn-copy-summary" type="button" class="btn-press py-2 rounded-xl bg-sky-900/60 border border-sky-500/40 text-xs font-bold text-sky-200">Kopier tekst</button>
+          <button id="btn-download-csv" type="button" class="btn-press py-2 rounded-xl bg-emerald-900/60 border border-emerald-500/40 text-xs font-bold text-emerald-200">Last ned CSV</button>
+        </div>
+        <div id="user-history-list" class="flex flex-col gap-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: KONTAKTLISTE -->
+  <div id="modal-contacts" class="hidden fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-2 sm:p-4">
+    <div class="modal-enter bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 flex flex-col gap-3 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-black">Kontaktliste</h2>
+        <button data-close-modal="modal-contacts" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold">Lukk</button>
+      </div>
+      <div id="contacts-list" class="flex flex-col gap-2"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: TILLEGGSARBEID (med spesifiserte tider / navn) -->
+  <div id="modal-extra" class="hidden fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-2 sm:p-4">
+    <div class="modal-enter bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-black">Tilleggsarbeid</h2>
+        <button data-close-modal="modal-extra" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold">Lukk</button>
+      </div>
+      <input id="input-extra-label" type="text" placeholder="Type tillegg (f.eks. Vintertiltak, Rigging)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+      <div class="grid grid-cols-2 gap-2">
+        <input id="input-extra-start" type="time" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+        <input id="input-extra-end" type="time" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+      </div>
+      <button id="btn-extra-start-live" type="button" class="btn-press py-3 rounded-xl bg-sky-600 font-black text-sm">Start live teller nå</button>
+      <button id="btn-extra-save-manual" type="button" class="btn-press py-2.5 rounded-xl bg-slate-800 border border-sky-500/40 text-sky-200 font-bold text-xs">Lagre tillegg med oppgitt tid</button>
+    </div>
+  </div>
+
+  <!-- MODAL: AVVIK (opprett/rediger, KUN opplasting fra foto, kladd 2 sek hold) -->
+  <div id="modal-deviation" class="hidden fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-2 sm:p-4">
+    <div class="modal-enter bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 flex flex-col gap-3 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 id="dev-modal-title" class="text-lg font-black">Registrer avvik</h2>
+        <button id="btn-close-dev-draft" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold">Lukk (kladd)</button>
+      </div>
+      <input id="input-dev-location" type="text" placeholder="Område / akse (f.eks. Plan U2)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+      <textarea id="input-dev-desc" rows="3" placeholder="Beskrivelse av avviket *" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white"></textarea>
+      <input id="input-dev-action" type="text" placeholder="Tiltak / merknad (valgfritt)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+      <input id="input-dev-minutes" type="number" min="0" placeholder="Ekstra minutter (valgfritt)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+      <!-- KUN opplasting fra foto/galleri (ingen capture="environment") -->
+      <label class="btn-press inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-xs font-bold w-fit">
+        Last opp fra foto (maks 4)
+        <input id="input-dev-photos" type="file" accept="image/*" multiple class="hidden" />
+      </label>
+      <div id="dev-photo-preview" class="flex flex-wrap gap-2"></div>
+      <button id="btn-save-deviation" type="button" class="btn-press py-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 font-black text-sm">Lagre avvik</button>
+      <button id="btn-discard-draft" type="button" class="hold-btn py-2.5 rounded-xl bg-slate-800 border border-rose-500/40 text-rose-300 font-bold text-xs">
+        <span class="hold-fill"></span>
+        <span class="hold-label">Forkast / slett kladd (hold 2s)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: HURTIGLOGG AVVIK (dobbeltrykk på Registrer avvik) -->
+  <div id="modal-quick-dev" class="hidden fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-2 sm:p-4">
+    <div class="modal-enter bg-slate-900 border border-rose-500/50 rounded-2xl w-full max-w-md p-5 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-black text-rose-300">Hurtiglogg – enkelt avviksnotat</h2>
+        <button data-close-modal="modal-quick-dev" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold">Lukk</button>
+      </div>
+      <input id="input-quick-dev-note" type="text" placeholder="Skriv ett enkelt notat..." class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-3 text-sm text-white" />
+      <button id="btn-save-quick-dev" type="button" class="btn-press py-3 rounded-xl bg-rose-600 font-black text-sm">Lagre hurtigavvik</button>
+    </div>
+  </div>
+
+  <!-- MODAL: DAGLIG UTFØRELSE & SLUTTRAPPORT -->
+  <div id="modal-daily-report" class="hidden fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-2 sm:p-4">
+    <div class="modal-enter bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 flex flex-col gap-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-black">Dagens utførelse</h2>
+        <button data-close-modal="modal-daily-report" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold">Lukk</button>
+      </div>
+      <div id="daily-tasks-list" class="flex flex-col gap-1.5"></div>
+      <div class="flex gap-2">
+        <input id="input-daily-task" type="text" placeholder="Legg til oppgave utført..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+        <button id="btn-add-daily-task" type="button" class="px-3 py-2 rounded-xl bg-emerald-600 text-xs font-black">+</button>
+      </div>
+      <textarea id="input-daily-note" rows="2" placeholder="Kort notat til sluttrapport for dagen..." class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"></textarea>
+      <button id="btn-save-daily-report" type="button" class="btn-press py-2.5 rounded-xl bg-sky-600 font-black text-xs">Lagre til sluttrapport</button>
+    </div>
+  </div>
+
+  <!-- MODAL: KALKULATOR -->
+  <div id="modal-calc" class="hidden fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-2 sm:p-4">
+    <div class="modal-enter bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-xs p-4 flex flex-col gap-2.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-black">Kalkulator</h2>
+        <button data-close-modal="modal-calc" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold">Lukk</button>
+      </div>
+      <input id="calc-display" type="text" readonly value="0" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-3 text-right font-mono text-2xl font-black text-emerald-300" />
+      <div class="grid grid-cols-4 gap-1.5 text-sm font-black">
+        <button data-calc="C" class="py-3 rounded-xl bg-slate-800 text-rose-300">C</button>
+        <button data-calc="BS" class="py-3 rounded-xl bg-slate-800 text-amber-300">⌫</button>
+        <button data-calc="%" class="py-3 rounded-xl bg-slate-800 text-sky-300">%</button>
+        <button data-calc="/" class="py-3 rounded-xl bg-slate-800 text-sky-300">÷</button>
+        <button data-calc="7" class="py-3 rounded-xl bg-slate-950 border border-slate-800">7</button>
+        <button data-calc="8" class="py-3 rounded-xl bg-slate-950 border border-slate-800">8</button>
+        <button data-calc="9" class="py-3 rounded-xl bg-slate-950 border border-slate-800">9</button>
+        <button data-calc="*" class="py-3 rounded-xl bg-slate-800 text-sky-300">×</button>
+        <button data-calc="4" class="py-3 rounded-xl bg-slate-950 border border-slate-800">4</button>
+        <button data-calc="5" class="py-3 rounded-xl bg-slate-950 border border-slate-800">5</button>
+        <button data-calc="6" class="py-3 rounded-xl bg-slate-950 border border-slate-800">6</button>
+        <button data-calc="-" class="py-3 rounded-xl bg-slate-800 text-sky-300">−</button>
+        <button data-calc="1" class="py-3 rounded-xl bg-slate-950 border border-slate-800">1</button>
+        <button data-calc="2" class="py-3 rounded-xl bg-slate-950 border border-slate-800">2</button>
+        <button data-calc="3" class="py-3 rounded-xl bg-slate-950 border border-slate-800">3</button>
+        <button data-calc="+" class="py-3 rounded-xl bg-slate-800 text-sky-300">+</button>
+        <button data-calc="0" class="col-span-2 py-3 rounded-xl bg-slate-950 border border-slate-800">0</button>
+        <button data-calc="." class="py-3 rounded-xl bg-slate-950 border border-slate-800">,</button>
+        <button data-calc="=" class="py-3 rounded-xl bg-emerald-600 text-white">=</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADMINISTRATOR -->
+  <div id="modal-admin" class="hidden fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-2 sm:p-4">
+    <div class="modal-enter bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 flex flex-col gap-3 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-black">Administrator</h2>
+        <button data-close-modal="modal-admin" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold">Lukk</button>
+      </div>
+
+      <!-- Prosjektopprettelse (kun i Admin) -->
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col gap-2">
+        <div class="text-xs font-black text-amber-300">Prosjekter (kun admin kan opprette)</div>
+        <input id="admin-proj-name" type="text" placeholder="Prosjektnavn *" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white" />
+        <input id="admin-proj-number" type="text" placeholder="Prosjektnummer" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white" />
+        <input id="admin-proj-info" type="text" placeholder="Adresse / kontakt / mer info" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white" />
+        <button id="btn-admin-add-project" type="button" class="btn-press py-2 rounded-lg bg-amber-500 text-slate-950 text-xs font-black">+ Legg til prosjekt</button>
+      </div>
+
+      <!-- Kontakter -->
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col gap-2">
+        <div class="text-xs font-black text-sky-300">Kontaktliste</div>
+        <input id="admin-contact-name" type="text" placeholder="Navn" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white" />
+        <input id="admin-contact-phone" type="text" placeholder="Telefon / e-post" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white" />
+        <button id="btn-admin-add-contact" type="button" class="btn-press py-2 rounded-lg bg-sky-600 text-xs font-black">+ Legg til kontakt</button>
+      </div>
+
+      <!-- Brukere & alle sin historikk -->
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col gap-2">
+        <div class="text-xs font-black text-emerald-300">Brukere, timer &amp; app-info</div>
+        <div id="admin-users-overview" class="flex flex-col gap-1.5 text-xs text-slate-300"></div>
+      </div>
+
+      <!-- Synk, PTT & lagring -->
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between text-xs font-bold">
+          <span class="text-amber-400">Lokal lagring (v5)</span>
+          <span id="storage-usage-label" class="font-mono text-slate-300">0 KB</span>
+        </div>
+        <input id="admin-ptt-url" type="url" placeholder="PTT / Walkie-talkie URL (valgfritt)" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white" />
+        <input id="admin-sync-url" type="url" placeholder="Google Apps Script Synk-URL (valgfritt)" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white" />
+        <button id="btn-admin-save-urls" type="button" class="btn-press py-2 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold">Lagre lenker</button>
+        <button id="btn-reset-app" type="button" class="hold-btn py-2.5 rounded-xl bg-rose-950 border border-rose-500/50 text-rose-200 text-xs font-black">
+          <span class="hold-fill"></span>
+          <span class="hold-label">Slett</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: BEKREFTELSESDIALOG (for sletting / avslutning) -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-[110] bg-black/80 flex items-center justify-center p-4">
+    <div class="modal-enter bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-xs p-5 flex flex-col gap-3 text-center">
+      <h3 id="confirm-title" class="text-base font-black">Bekreft</h3>
+      <p id="confirm-message" class="text-xs text-slate-300"></p>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button id="btn-confirm-cancel" type="button" class="btn-press py-2.5 rounded-xl bg-slate-800 text-xs font-bold">Avbryt</button>
+        <button id="btn-confirm-ok" type="button" class="btn-press py-2.5 rounded-xl bg-rose-600 text-xs font-black">Bekreft</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'timelogger_avvik_v5';
+    const defaultState = {
+      projects: [{ id: 'p1', name: 'Nybygg Solsiden', number: '26-104', info: 'Adresse: Solsiden 4 · Byggeleder: Per Hansen' }],
+      selectedProjectId: 'p1',
+      currentUser: { name: 'Håkon', email: '', team: 'Betong' },
+      contacts: [{ name: 'Byggeleder', info: '900 00 000' }],
+      pttUrl: '',
+      syncUrl: '',
+      activeShift: null,
+      history: [],
+      trash: [],
+      notes: [],
+      draftDeviation: null,
+      dailyTasks: [
+        { text: 'Sikkerhetsrunde / SJA', done: false },
+        { text: 'Rydding av arbeidsområde', done: false }
+      ],
+      dailyNote: ''
+    };
+
+    let state = loadState();
+    let draftPhotos = [];
+    let editingDevRef = null; // { scope: 'today' | 'history', shiftIndex, devIndex }
+    let undoTimer = null;
+    let undoAction = null;
+    let confirmCallback = null;
+    let calcExpr = '0';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return { ...structuredClone(defaultState), ...parsed };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      // Rydd papirkurv eldre enn 7 dager
+      const week = 7 * 24 * 3600 * 1000;
+      state.trash = (state.trash || []).filter(item => (Date.now() - item.deletedAt) < week);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        for (let i = state.history.length - 1; i >= 0; i--) {
+          (state.history[i].deviations || []).forEach(d => { d.photos = []; });
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            showToast('Lagringsplass full – eldste bilder ble ryddet.', 'warning');
+            return;
+          } catch {}
+        }
+        showToast('Kunne ikke lagre lokalt.', 'error');
+      }
+    }
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-950 border-emerald-500 text-emerald-100',
+        warning: 'bg-amber-950 border-amber-500 text-amber-100',
+        error: 'bg-rose-950 border-rose-500 text-rose-100',
+        info: 'bg-slate-900 border-slate-600 text-slate-100'
+      };
+      el.className = `px-4 py-2.5 rounded-xl border text-xs font-bold shadow-xl text-center modal-enter ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    function openModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
+    document.querySelectorAll('[data-close-modal]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.closeModal)));
+
+    function askConfirm(title, message, onOk) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onOk;
+      openModal('modal-confirm');
+    }
+    document.getElementById('btn-confirm-cancel').addEventListener('click', () => { confirmCallback = null; closeModal('modal-confirm'); });
+    document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+      const fn = confirmCallback;
+      confirmCallback = null;
+      closeModal('modal-confirm');
+      if (fn) fn();
+    });
+
+    // Angreknapp: 5 sekunder
+    function triggerUndo(label, fn) {
+      clearInterval(undoTimer);
+      undoAction = fn;
+      let left = 5;
+      const bar = document.getElementById('undo-bar');
+      const btn = document.getElementById('btn-undo');
+      document.getElementById('undo-text').textContent = label;
+      btn.textContent = `Angre (${left}s)`;
+      bar.classList.remove('hidden');
+      undoTimer = setInterval(() => {
+        left--;
+        if (left <= 0) {
+          clearInterval(undoTimer);
+          undoAction = null;
+          bar.classList.add('hidden');
+        } else {
+          btn.textContent = `Angre (${left}s)`;
+        }
+      }, 1000);
+    }
+    document.getElementById('btn-undo').addEventListener('click', () => {
+      if (!undoAction) return;
+      clearInterval(undoTimer);
+      const fn = undoAction;
+      undoAction = null;
+      document.getElementById('undo-bar').classList.add('hidden');
+      fn();
+      saveState(); render(); tick();
+      showToast('Handling angret', 'info');
+    });
+
+    // Hold-knapp hjelper (2s for kladd, 3s for slett)
+    function bindHoldButton(el, durationMs, onComplete) {
+      let timer = null;
+      const fill = el.querySelector('.hold-fill');
+      const start = (e) => {
+        if (e.type === 'mousedown' && e.button !== 0) return;
+        if (fill) {
+          fill.style.transition = `width ${durationMs}ms linear`;
+          fill.style.width = '100%';
+        }
+        timer = setTimeout(() => {
+          timer = null;
+          if (fill) { fill.style.transition = 'width 0s linear'; fill.style.width = '0%'; }
+          onComplete();
+        }, durationMs);
+      };
+      const cancel = () => {
+        if (timer) { clearTimeout(timer); timer = null; }
+        if (fill) { fill.style.transition = 'width 0.1s linear'; fill.style.width = '0%'; }
+      };
+      el.addEventListener('pointerdown', start);
+      el.addEventListener('pointerup', cancel);
+      el.addEventListener('pointerleave', cancel);
+      el.addEventListener('pointercancel', cancel);
+    }
+
+    function fmtHMS(ms) {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map(n => String(n).padStart(2, '0')).join(':');
+    }
+
+    function getTotals(shift, now = Date.now()) {
+      if (!shift) return { netMs: 0, pauseMs: 0, extraMs: 0 };
+      const end = shift.endTs || now;
+      const gross = Math.max(0, end - shift.startTs);
+      const pauseMs = (shift.pauses || []).reduce((a, p) => a + Math.max(0, (p.endTs || end) - p.startTs), 0);
+      const extraMs = (shift.extras || []).reduce((a, e) => {
+        if (e.manualMs) return a + e.manualMs;
+        return a + Math.max(0, (e.endTs || end) - e.startTs);
+      }, 0);
+      return { netMs: Math.max(0, gross - pauseMs), pauseMs, extraMs };
+    }
+
+    function getMode(shift) {
+      if (!shift) return 'idle';
+      if ((shift.pauses || []).some(p => !p.endTs)) return 'pause';
+      if ((shift.extras || []).some(e => !e.endTs && !e.manualMs)) return 'extra';
+      return 'work';
+    }
+
+    function render() {
+      const proj = state.projects.find(p => p.id === state.selectedProjectId) || state.projects[0];
+      document.getElementById('project-pill-label').textContent = proj ? proj.name : 'Velg prosjekt';
+      document.getElementById('user-pill-label').textContent = state.currentUser?.name || 'Bruker';
+      document.getElementById('draft-banner').classList.toggle('hidden', !state.draftDeviation);
+
+      const s = state.activeShift;
+      const mode = getMode(s);
+      const dot = document.getElementById('status-dot');
+      const txt = document.getElementById('status-text');
+      const activeExtraLabel = document.getElementById('active-extra-label');
+      const btnStart = document.getElementById('btn-start-shift');
+      const btnPause = document.getElementById('btn-pause');
+      const btnExtra = document.getElementById('btn-extra');
+      const btnEnd = document.getElementById('btn-end-shift');
+
+      activeExtraLabel.classList.add('hidden');
+      if (mode === 'idle') {
+        txt.textContent = 'Ikke startet';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+        btnStart.classList.remove('hidden');
+        btnPause.disabled = btnExtra.disabled = btnEnd.disabled = true;
+      } else if (mode === 'work') {
+        txt.textContent = 'I arbeid';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse-dot';
+        btnStart.classList.add('hidden');
+        btnPause.textContent = 'Pause';
+        btnExtra.textContent = 'Tilleggsarbeid';
+        btnPause.disabled = btnExtra.disabled = btnEnd.disabled = false;
+      } else if (mode === 'pause') {
+        txt.textContent = 'Pause pågår';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse-dot';
+        btnStart.classList.add('hidden');
+        btnPause.textContent = 'Fortsett';
+        btnPause.disabled = btnEnd.disabled = false;
+        btnExtra.disabled = true;
+      } else {
+        const ae = s.extras.find(e => !e.endTs && !e.manualMs);
+        txt.textContent = 'Tilleggsarbeid';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse-dot';
+        if (ae?.label) { activeExtraLabel.textContent = ae.label; activeExtraLabel.classList.remove('hidden'); }
+        btnStart.classList.add('hidden');
+        btnExtra.textContent = 'Stopp tillegg';
+        btnPause.disabled = btnExtra.disabled = btnEnd.disabled = false;
+      }
+
+      // Render Notatbok-liste
+      const nList = document.getElementById('notebook-list');
+      nList.innerHTML = (state.notes || []).length ? state.notes.map((n, idx) => `
+        <div class="rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-xs flex items-start justify-between gap-2">
+          <div>
+            <div class="text-slate-100 whitespace-pre-wrap">${n.text}</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">${new Date(n.ts).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' })}</div>
+          </div>
+          <button type="button" data-del-note="${idx}" class="text-[10px] text-rose-400 font-bold shrink-0">Slett</button>
+        </div>
+      `).join('') : '<div class="text-center py-2 text-[11px] text-slate-500">Ingen lagrede notater ennå.</div>';
+      nList.querySelectorAll('[data-del-note]').forEach(b => b.addEventListener('click', () => {
+        const i = Number(b.dataset.delNote);
+        askConfirm('Slett notat', 'Vil du slette dette notatet?', () => {
+          state.notes.splice(i, 1); saveState(); render();
+        });
+      }));
+
+      // Render Logg-fane (dagens logg)
+      const logEl = document.getElementById('log-list');
+      if (!s) {
+        document.getElementById('badge-log-count').textContent = '0';
+        logEl.innerHTML = '<div class="text-center py-5 text-xs text-slate-500">Ingen aktiv økt.</div>';
+      } else {
+        const devs = s.deviations || [];
+        const extras = s.extras || [];
+        document.getElementById('badge-log-count').textContent = String(devs.length + extras.length + 1);
+        logEl.innerHTML = `
+          <div class="rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-3 text-xs">Skift startet kl. ${new Date(s.startTs).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' })}</div>
+          ${extras.map(e => `
+            <div class="rounded-xl border border-sky-500/40 bg-sky-950/30 p-2.5 text-xs">
+              <span class="font-bold text-sky-200">${e.label || 'Tillegg'}</span>
+              ${e.timeRange ? `<span class="text-slate-300"> · ${e.timeRange}</span>` : ''}
+            </div>
+          `).join('')}
+          ${devs.map((d, idx) => `
+            <div class="rounded-xl border border-rose-500/40 bg-rose-950/30 p-3 text-xs flex flex-col gap-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="font-bold text-rose-200">${d.desc}</div>
+                  ${d.location ? `<div class="text-slate-400 text-[11px]">${d.location}</div>` : ''}
+                  ${d.manualMinutes ? `<div class="text-amber-300 text-[11px]">${d.manualMinutes} min</div>` : ''}
+                  ${(d.photos || []).length ? `<div class="text-slate-400 text-[10px]">${d.photos.length} bilde(r)</div>` : ''}
+                </div>
+                <div class="flex gap-1.5 shrink-0">
+                  <button type="button" data-edit-today-dev="${idx}" class="px-2 py-1 rounded bg-slate-800 text-[10px] font-bold text-sky-300">Rediger</button>
+                  <button type="button" data-del-today-dev="${idx}" class="px-2 py-1 rounded bg-slate-900 text-[10px] font-bold text-rose-300">Slett</button>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        `;
+        logEl.querySelectorAll('[data-edit-today-dev]').forEach(b => b.addEventListener('click', () => {
+          openEditDeviation('today', -1, Number(b.dataset.editTodayDev));
+        }));
+        logEl.querySelectorAll('[data-del-today-dev]').forEach(b => b.addEventListener('click', () => {
+          const i = Number(b.dataset.delTodayDev);
+          askConfirm('Slett avvik', 'Vil du slette dette avviket? Det kan gjenopprettes i 7 dager.', () => {
+            const removed = s.deviations.splice(i, 1)[0];
+            state.trash.unshift({ ...removed, deletedAt: Date.now() });
+            triggerUndo('Avvik slettet', () => {
+              state.trash.shift();
+              s.deviations.splice(i, 0, removed);
+            });
+            saveState(); render();
+          });
+        }));
+      }
+
+      const kb = Math.round((JSON.stringify(state).length) / 1024);
+      document.getElementById('storage-usage-label').textContent = `${kb} KB`;
+    }
+
+    function tick() {
+      const now = Date.now();
+      document.getElementById('live-clock').textContent = new Date(now).toTimeString().slice(0, 8);
+      const t = getTotals(state.activeShift, now);
+      document.getElementById('counter-net').textContent = fmtHMS(t.netMs);
+      document.getElementById('counter-pause').textContent = fmtHMS(t.pauseMs);
+      document.getElementById('counter-extra').textContent = fmtHMS(t.extraMs);
+    }
+
+    // Fanebytte Notatbok / Logg
+    document.getElementById('tab-notebook').addEventListener('click', () => {
+      document.getElementById('panel-notebook').classList.remove('hidden');
+      document.getElementById('panel-log').classList.add('hidden');
+      document.getElementById('tab-notebook').className = 'btn-press py-2.5 rounded-lg text-xs font-extrabold uppercase bg-slate-800 text-white';
+      document.getElementById('tab-log').className = 'btn-press py-2.5 rounded-lg text-xs font-extrabold uppercase text-slate-400';
+    });
+    document.getElementById('tab-log').addEventListener('click', () => {
+      document.getElementById('panel-log').classList.remove('hidden');
+      document.getElementById('panel-log').classList.add('flex');
+      document.getElementById('panel-notebook').classList.add('hidden');
+      document.getElementById('tab-log').className = 'btn-press py-2.5 rounded-lg text-xs font-extrabold uppercase bg-slate-800 text-white';
+      document.getElementById('tab-notebook').className = 'btn-press py-2.5 rounded-lg text-xs font-extrabold uppercase text-slate-400';
+    });
+
+    // Notatbok: HOLD INNE notatområdet for snakk-til-skrift, slipp for å stoppe
+    const holdZone = document.getElementById('notebook-hold-zone');
+    const nbText = document.getElementById('notebook-textarea');
+    const nbStatus = document.getElementById('notebook-voice-status');
+    const nbDot = document.getElementById('notebook-voice-dot');
+    const nbErr = document.getElementById('notebook-voice-error');
+    let recognition = null;
+    let voiceHoldTimer = null;
+    let isListening = false;
+
+    function startHoldVoice() {
+      nbErr.classList.add('hidden');
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        nbErr.textContent = 'Nettleseren støtter ikke talegjenkjenning her.';
+        nbErr.classList.remove('hidden');
+        return;
+      }
+      if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+        nbErr.textContent = 'Åpne appen via HTTPS for at mikrofonen skal fungere på mobil.';
+        nbErr.classList.remove('hidden');
+      }
+      try {
+        recognition = new SR();
+        recognition.lang = 'nb-NO';
+        recognition.interimResults = false;
+        recognition.continuous = false;
+        recognition.onstart = () => {
+          isListening = true;
+          holdZone.classList.add('border-rose-500', 'bg-rose-950/20');
+          nbStatus.textContent = 'Lytter… slipp når du er ferdig';
+          nbDot.classList.remove('hidden');
+        };
+        recognition.onresult = (ev) => {
+          const transcript = ev.results[0][0].transcript;
+          nbText.value = (nbText.value ? nbText.value.trim() + ' ' : '') + transcript;
+        };
+        recognition.onerror = (ev) => {
+          nbErr.textContent = 'Mikrofonfeil: ' + (ev.error || 'ukjent') + ' (krever HTTPS og tillatelse).';
+          nbErr.classList.remove('hidden');
+        };
+        recognition.onend = () => stopHoldVoiceUI();
+        recognition.start();
+      } catch (e) {
+        nbErr.textContent = 'Kunne ikke starte mikrofonen.';
+        nbErr.classList.remove('hidden');
+        stopHoldVoiceUI();
+      }
+    }
+
+    function stopHoldVoice() {
+      clearTimeout(voiceHoldTimer);
+      voiceHoldTimer = null;
+      if (recognition && isListening) {
+        try { recognition.stop(); } catch {}
+      }
+      stopHoldVoiceUI();
+    }
+
+    function stopHoldVoiceUI() {
+      isListening = false;
+      holdZone.classList.remove('border-rose-500', 'bg-rose-950/20');
+      nbStatus.textContent = 'Hold inne notatområdet for tale (slipp for å stoppe)';
+      nbDot.classList.add('hidden');
+    }
+
+    holdZone.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      voiceHoldTimer = setTimeout(startHoldVoice, 350);
+    });
+    holdZone.addEventListener('pointerup', stopHoldVoice);
+    holdZone.addEventListener('pointerleave', stopHoldVoice);
+    holdZone.addEventListener('pointercancel', stopHoldVoice);
+
+    document.getElementById('btn-notebook-save').addEventListener('click', () => {
+      const text = nbText.value.trim();
+      if (!text) return showToast('Skriv eller snakk inn et notat først.', 'warning');
+      state.notes.unshift({ ts: Date.now(), text });
+      nbText.value = '';
+      saveState(); render(); showToast('Notat lagret', 'success');
+    });
+    bindHoldButton(document.getElementById('btn-notebook-clear'), 2000, () => {
+      nbText.value = '';
+      showToast('Notatfelt tømt', 'info');
+    });
+
+    // Prosjekt-modal (kun valg + info)
+    document.getElementById('btn-project-pill').addEventListener('click', () => {
+      const list = document.getElementById('project-list');
+      list.innerHTML = state.projects.map(p => `
+        <button type="button" data-pick-proj="${p.id}" class="text-left px-3 py-2.5 rounded-xl border ${p.id === state.selectedProjectId ? 'border-amber-400 bg-amber-950/30' : 'border-slate-800 bg-slate-950'} text-xs font-bold">
+          <div>${p.name} ${p.number ? `<span class="text-slate-400">(${p.number})</span>` : ''}</div>
+        </button>
+      `).join('');
+      const sel = state.projects.find(p => p.id === state.selectedProjectId) || state.projects[0];
+      document.getElementById('project-detail-box').innerHTML = sel ? `
+        <div class="font-black text-amber-300">${sel.name} ${sel.number ? `(${sel.number})` : ''}</div>
+        <div>${sel.info || 'Ingen ekstra prosjektinfo lagt inn ennå.'}</div>
+      ` : '';
+      list.querySelectorAll('[data-pick-proj]').forEach(b => b.addEventListener('click', () => {
+        state.selectedProjectId = b.dataset.pickProj;
+        saveState(); render(); closeModal('modal-project');
+      }));
+      openModal('modal-project');
+    });
+
+    // Bruker-modal (profil + historikk)
+    function renderUserHistory() {
+      const el = document.getElementById('user-history-list');
+      el.innerHTML = state.history.length ? state.history.map((h, si) => {
+        const t = getTotals(h);
+        const devs = h.deviations || [];
+        return `
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs flex flex-col gap-1.5">
+            <div class="flex items-center justify-between">
+              <div class="font-bold text-white">${h.projectName || 'Prosjekt'}</div>
+              <div class="text-[10px] text-slate-400">${new Date(h.startTs).toLocaleDateString('nb-NO')}</div>
+            </div>
+            <div class="text-slate-300">Netto ${fmtHMS(t.netMs)} · Pause ${fmtHMS(t.pauseMs)} · Tillegg ${fmtHMS(t.extraMs)}</div>
+            ${h.dailyNote ? `<div class="text-[11px] text-emerald-300">Sluttrapport: ${h.dailyNote}</div>` : ''}
+            ${devs.length ? `<div class="flex flex-col gap-1 pt-1 border-t border-slate-800">
+              ${devs.map((d, di) => `
+                <div class="flex items-center justify-between gap-2 text-[11px] text-rose-200">
+                  <span class="truncate">• ${d.desc}</span>
+                  <button type="button" data-edit-hist-dev="${si}:${di}" class="px-2 py-0.5 rounded bg-slate-800 text-sky-300 text-[10px] font-bold shrink-0">Rediger</button>
+                </div>
+              `).join('')}
+            </div>` : ''}
+          </div>
+        `;
+      }).join('') : '<div class="text-center py-4 text-xs text-slate-500">Ingen lagret historikk ennå.</div>';
+      el.querySelectorAll('[data-edit-hist-dev]').forEach(b => b.addEventListener('click', () => {
+        const [si, di] = b.dataset.editHistDev.split(':').map(Number);
+        closeModal('modal-user');
+        openEditDeviation('history', si, di);
+      }));
+    }
+
+    document.getElementById('btn-user-pill').addEventListener('click', () => {
+      document.getElementById('input-user-name').value = state.currentUser?.name || '';
+      document.getElementById('input-user-email').value = state.currentUser?.email || '';
+      document.getElementById('input-user-team').value = state.currentUser?.team || '';
+      renderUserHistory();
+      openModal('modal-user');
+    });
+    document.getElementById('user-tab-profile').addEventListener('click', () => {
+      document.getElementById('user-panel-profile').classList.remove('hidden');
+      document.getElementById('user-panel-history').classList.add('hidden');
+      document.getElementById('user-tab-profile').className = 'py-2 rounded-lg text-xs font-bold bg-slate-800 text-white';
+      document.getElementById('user-tab-history').className = 'py-2 rounded-lg text-xs font-bold text-slate-400';
+    });
+    document.getElementById('user-tab-history').addEventListener('click', () => {
+      renderUserHistory();
+      document.getElementById('user-panel-history').classList.remove('hidden');
+      document.getElementById('user-panel-history').classList.add('flex');
+      document.getElementById('user-panel-profile').classList.add('hidden');
+      document.getElementById('user-tab-history').className = 'py-2 rounded-lg text-xs font-bold bg-slate-800 text-white';
+      document.getElementById('user-tab-profile').className = 'py-2 rounded-lg text-xs font-bold text-slate-400';
+    });
+    document.getElementById('btn-save-user').addEventListener('click', () => {
+      state.currentUser = {
+        name: document.getElementById('input-user-name').value.trim(),
+        email: document.getElementById('input-user-email').value.trim(),
+        team: document.getElementById('input-user-team').value.trim()
+      };
+      saveState(); render(); closeModal('modal-user'); showToast('Profil lagret', 'success');
+    });
+
+    // Kontakter
+    document.getElementById('btn-open-contacts').addEventListener('click', () => {
+      document.getElementById('contacts-list').innerHTML = (state.contacts || []).map(c => `
+        <div class="rounded-xl bg-slate-950 border border-slate-800 px-3 py-2.5 text-xs flex items-center justify-between">
+          <span class="font-bold text-white">${c.name}</span>
+          <span class="text-sky-300 font-mono">${c.info}</span>
+        </div>
+      `).join('') || '<div class="text-xs text-slate-500 text-center py-3">Ingen kontakter lagt inn.</div>';
+      openModal('modal-contacts');
+    });
+
+    // Skift, Pause, Tillegg
+    document.getElementById('btn-start-shift').addEventListener('click', () => {
+      const proj = state.projects.find(p => p.id === state.selectedProjectId) || state.projects[0];
+      state.activeShift = { id: 's-' + Date.now(), projectName: proj.name, userName: state.currentUser?.name || 'Bruker', startTs: Date.now(), pauses: [], extras: [], deviations: [] };
+      saveState(); render(); tick(); showToast('Skift startet', 'success');
+    });
+
+    document.getElementById('btn-pause').addEventListener('click', () => {
+      if (!state.activeShift) return;
+      const now = Date.now();
+      const open = state.activeShift.pauses.find(p => !p.endTs);
+      if (open) open.endTs = now;
+      else {
+        const ae = state.activeShift.extras.find(e => !e.endTs && !e.manualMs);
+        if (ae) ae.endTs = now;
+        state.activeShift.pauses.push({ startTs: now, endTs: null });
+      }
+      saveState(); render(); tick();
+    });
+
+    document.getElementById('btn-extra').addEventListener('click', () => {
+      if (!state.activeShift) return;
+      const ae = state.activeShift.extras.find(e => !e.endTs && !e.manualMs);
+      if (ae) {
+        ae.endTs = Date.now();
+        saveState(); render(); tick();
+        showToast('Tillegg stoppet', 'info');
+      } else {
+        document.getElementById('input-extra-label').value = '';
+        document.getElementById('input-extra-start').value = '';
+        document.getElementById('input-extra-end').value = '';
+        openModal('modal-extra');
+      }
+    });
+
+    document.getElementById('btn-extra-start-live').addEventListener('click', () => {
+      if (!state.activeShift) return;
+      const now = Date.now();
+      const openP = state.activeShift.pauses.find(p => !p.endTs);
+      if (openP) openP.endTs = now;
+      state.activeShift.extras.push({ startTs: now, endTs: null, label: document.getElementById('input-extra-label').value.trim() || 'Tillegg' });
+      saveState(); render(); tick(); closeModal('modal-extra'); showToast('Tillegg startet', 'success');
+    });
+
+    document.getElementById('btn-extra-save-manual').addEventListener('click', () => {
+      if (!state.activeShift) return;
+      const label = document.getElementById('input-extra-label').value.trim() || 'Tillegg';
+      const t1 = document.getElementById('input-extra-start').value;
+      const t2 = document.getElementById('input-extra-end').value;
+      let manualMs = 0;
+      if (t1 && t2) {
+        const [h1, m1] = t1.split(':').map(Number);
+        const [h2, m2] = t2.split(':').map(Number);
+        manualMs = Math.max(0, ((h2 * 60 + m2) - (h1 * 60 + m1)) * 60000);
+      }
+      state.activeShift.extras.push({ label, manualMs, timeRange: (t1 && t2) ? `${t1}–${t2}` : '' });
+      saveState(); render(); tick(); closeModal('modal-extra'); showToast('Tillegg lagret', 'success');
+    });
+
+    // Avslutt arbeid (sperre ved kladd + bekreftelsesdialog)
+    document.getElementById('btn-end-shift').addEventListener('click', () => {
+      if (!state.activeShift) return;
+      if (state.draftDeviation) {
+        showToast('Du har en ulagret avvikskladd. Lagre eller forkast den før du avslutter.', 'warning');
+        return;
+      }
+      askConfirm('Avslutt arbeid', 'Vil du avslutte skiftet og lagre det i historikken?', () => {
+        const now = Date.now();
+        const s = state.activeShift;
+        s.endTs = now;
+        s.pauses.forEach(p => { if (!p.endTs) p.endTs = now; });
+        s.extras.forEach(e => { if (!e.endTs && !e.manualMs) e.endTs = now; });
+        const doneTasks = (state.dailyTasks || []).filter(t => t.done).map(t => t.text).join(', ');
+        s.dailyNote = [doneTasks, state.dailyNote].filter(Boolean).join(' · ');
+        state.history.unshift(s);
+        state.activeShift = null;
+        state.dailyNote = '';
+        saveState(); render(); tick(); showToast('Skift lagret i historikk', 'success');
+      });
+    });
+
+    // Avvik: enkelt trykk = fullt skjema, dobbeltrykk = hurtiglogg (ett notat)
+    let devTapTimer = null;
+    document.getElementById('btn-deviation').addEventListener('click', () => {
+      if (devTapTimer) {
+        clearTimeout(devTapTimer);
+        devTapTimer = null;
+        document.getElementById('input-quick-dev-note').value = '';
+        openModal('modal-quick-dev');
+      } else {
+        devTapTimer = setTimeout(() => {
+          devTapTimer = null;
+          openNewDeviationModal();
+        }, 260);
+      }
+    });
+
+    document.getElementById('btn-save-quick-dev').addEventListener('click', () => {
+      const note = document.getElementById('input-quick-dev-note').value.trim();
+      if (!note) return showToast('Skriv et kort notat.', 'warning');
+      const rec = { ts: Date.now(), location: '', desc: note, action: '', manualMinutes: 0, photos: [] };
+      if (state.activeShift) state.activeShift.deviations.push(rec);
+      else state.history.unshift({ id: 'd-' + Date.now(), projectName: state.projects[0].name, userName: state.currentUser?.name || 'Bruker', startTs: rec.ts, endTs: rec.ts, pauses: [], extras: [], deviations: [rec] });
+      saveState(); closeModal('modal-quick-dev'); render(); showToast('Hurtigavvik lagret', 'success');
+    });
+
+    function openNewDeviationModal() {
+      editingDevRef = null;
+      document.getElementById('dev-modal-title').textContent = 'Registrer avvik';
+      const d = state.draftDeviation || { location: '', desc: '', action: '', manualMinutes: '', photos: [] };
+      draftPhotos = [...(d.photos || [])];
+      document.getElementById('input-dev-location').value = d.location || '';
+      document.getElementById('input-dev-desc').value = d.desc || '';
+      document.getElementById('input-dev-action').value = d.action || '';
+      document.getElementById('input-dev-minutes').value = d.manualMinutes || '';
+      renderDevPhotos();
+      openModal('modal-deviation');
+    }
+
+    function openEditDeviation(scope, shiftIndex, devIndex) {
+      editingDevRef = { scope, shiftIndex, devIndex };
+      const d = scope === 'today' ? state.activeShift.deviations[devIndex] : state.history[shiftIndex].deviations[devIndex];
+      document.getElementById('dev-modal-title').textContent = 'Rediger avvik';
+      draftPhotos = [...(d.photos || [])];
+      document.getElementById('input-dev-location').value = d.location || '';
+      document.getElementById('input-dev-desc').value = d.desc || '';
+      document.getElementById('input-dev-action').value = d.action || '';
+      document.getElementById('input-dev-minutes').value = d.manualMinutes || '';
+      renderDevPhotos();
+      openModal('modal-deviation');
+    }
+
+    function renderDevPhotos() {
+      document.getElementById('dev-photo-preview').innerHTML = draftPhotos.map((src, i) => `
+        <div class="relative">
+          <img src="${src}" class="w-14 h-14 rounded-lg object-cover border border-slate-700" />
+          <button type="button" data-rm-photo="${i}" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-[10px] font-black">×</button>
+        </div>
+      `).join('');
+      document.querySelectorAll('[data-rm-photo]').forEach(b => b.addEventListener('click', () => {
+        draftPhotos.splice(Number(b.dataset.rmPhoto), 1);
+        renderDevPhotos();
+      }));
+    }
+
+    function compressImage(file) {
+      return new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            const max = 800;
+            const scale = Math.min(1, max / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.68));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById('input-dev-photos').addEventListener('change', async e => {
+      for (const file of Array.from(e.target.files || []).slice(0, 4 - draftPhotos.length)) {
+        draftPhotos.push(await compressImage(file));
+      }
+      renderDevPhotos();
+      e.target.value = '';
+    });
+
+    document.getElementById('btn-close-dev-draft').addEventListener('click', () => {
+      const desc = document.getElementById('input-dev-desc').value.trim();
+      const loc = document.getElementById('input-dev-location').value.trim();
+      if (!editingDevRef && (desc || loc || draftPhotos.length)) {
+        state.draftDeviation = {
+          location: loc, desc,
+          action: document.getElementById('input-dev-action').value.trim(),
+          manualMinutes: document.getElementById('input-dev-minutes').value,
+          photos: [...draftPhotos]
+        };
+        saveState();
+        showToast('Lagret som avvikskladd', 'info');
+      }
+      closeModal('modal-deviation');
+      render();
+    });
+    document.getElementById('btn-resume-draft').addEventListener('click', openNewDeviationModal);
+
+    // Forkast / slett kladd: HOLD 2 SEKUNDER
+    bindHoldButton(document.getElementById('btn-discard-draft'), 2000, () => {
+      state.draftDeviation = null;
+      draftPhotos = [];
+      saveState(); closeModal('modal-deviation'); render();
+      showToast('Kladd forkastet', 'info');
+    });
+
+    document.getElementById('btn-save-deviation').addEventListener('click', () => {
+      const desc = document.getElementById('input-dev-desc').value.trim();
+      if (!desc) return showToast('Skriv en beskrivelse.', 'warning');
+      const rec = {
+        ts: Date.now(),
+        location: document.getElementById('input-dev-location').value.trim(),
+        desc,
+        action: document.getElementById('input-dev-action').value.trim(),
+        manualMinutes: Number(document.getElementById('input-dev-minutes').value || 0),
+        photos: [...draftPhotos]
+      };
+      if (editingDevRef) {
+        if (editingDevRef.scope === 'today') state.activeShift.deviations[editingDevRef.devIndex] = rec;
+        else state.history[editingDevRef.shiftIndex].deviations[editingDevRef.devIndex] = rec;
+        showToast('Avvik oppdatert', 'success');
+      } else {
+        if (state.activeShift) state.activeShift.deviations.push(rec);
+        else state.history.unshift({ id: 'd-' + Date.now(), projectName: state.projects[0].name, userName: state.currentUser?.name || 'Bruker', startTs: rec.ts, endTs: rec.ts, pauses: [], extras: [], deviations: [rec] });
+        state.draftDeviation = null;
+        showToast('Avvik lagret', 'success');
+      }
+      saveState(); closeModal('modal-deviation'); render();
+    });
+
+    // Dagens utførelse / sluttrapport
+    function renderDailyTasks() {
+      const el = document.getElementById('daily-tasks-list');
+      el.innerHTML = (state.dailyTasks || []).map((t, i) => `
+        <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs">
+          <input type="checkbox" data-task-idx="${i}" ${t.done ? 'checked' : ''} class="accent-emerald-500 w-4 h-4" />
+          <span class="${t.done ? 'line-through text-slate-400' : 'text-white'}">${t.text}</span>
+        </label>
+      `).join('');
+      el.querySelectorAll('[data-task-idx]').forEach(cb => cb.addEventListener('change', () => {
+        state.dailyTasks[Number(cb.dataset.taskIdx)].done = cb.checked;
+        saveState(); renderDailyTasks();
+      }));
+    }
+    document.getElementById('btn-open-daily-report').addEventListener('click', () => {
+      document.getElementById('input-daily-note').value = state.dailyNote || '';
+      renderDailyTasks();
+      openModal('modal-daily-report');
+    });
+    document.getElementById('btn-add-daily-task').addEventListener('click', () => {
+      const v = document.getElementById('input-daily-task').value.trim();
+      if (!v) return;
+      state.dailyTasks.push({ text: v, done: true });
+      document.getElementById('input-daily-task').value = '';
+      saveState(); renderDailyTasks();
+    });
+    document.getElementById('btn-save-daily-report').addEventListener('click', () => {
+      state.dailyNote = document.getElementById('input-daily-note').value.trim();
+      saveState(); closeModal('modal-daily-report'); showToast('Sluttrapport oppdatert', 'success');
+    });
+
+    // Kalkulator (dobbeltrykk eller hold inne for å åpne/regne ut)
+    const calcBtn = document.getElementById('btn-open-calc');
+    let calcHold = null;
+    calcBtn.addEventListener('pointerdown', () => { calcHold = setTimeout(() => openModal('modal-calc'), 400); });
+    calcBtn.addEventListener('pointerup', () => clearTimeout(calcHold));
+    calcBtn.addEventListener('dblclick', () => openModal('modal-calc'));
+    calcBtn.addEventListener('click', () => openModal('modal-calc'));
+
+    document.querySelectorAll('[data-calc]').forEach(b => b.addEventListener('click', () => {
+      const v = b.dataset.calc;
+      if (v === 'C') calcExpr = '0';
+      else if (v === 'BS') calcExpr = calcExpr.length > 1 ? calcExpr.slice(0, -1) : '0';
+      else if (v === '=') {
+        try { calcExpr = String(Function('"use strict";return (' + calcExpr.replace(/%/g, '/100') + ')')()); }
+        catch { calcExpr = 'Feil'; }
+      } else {
+        calcExpr = (calcExpr === '0' || calcExpr === 'Feil') ? v : calcExpr + v;
+      }
+      document.getElementById('calc-display').value = calcExpr;
+    }));
+
+    // PTT & Eksport
+    document.getElementById('btn-ptt').addEventListener('click', () => {
+      if (!state.pttUrl) return showToast('Sett opp PTT-lenke i Administrator.', 'info');
+      window.open(state.pttUrl, '_blank', 'noopener,noreferrer');
+    });
+    document.getElementById('btn-copy-summary').addEventListener('click', () => {
+      const txt = state.history.map(h => `${h.projectName}: netto ${fmtHMS(getTotals(h).netMs)}, avvik ${(h.deviations || []).length}`).join('
+') || 'Ingen historikk';
+      navigator.clipboard?.writeText(txt).catch(() => {});
+      showToast('Kopiert', 'success');
+    });
+    document.getElementById('btn-download-csv').addEventListener('click', () => {
+      const rows = ['Prosjekt;Bruker;Netto;Avvik;Sluttrapport', ...state.history.map(h => `${h.projectName};${h.userName || ''};${fmtHMS(getTotals(h).netMs)};${(h.deviations || []).length};${(h.dailyNote || '').replace(/;/g, ',')}`)];
+      const blob = new Blob(['﻿' + rows.join('
+')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'timelogger-v5.csv';
+      a.click();
+    });
+
+    // Administrator
+    document.getElementById('btn-open-admin').addEventListener('click', () => {
+      document.getElementById('admin-ptt-url').value = state.pttUrl || '';
+      document.getElementById('admin-sync-url').value = state.syncUrl || '';
+      const byUser = {};
+      state.history.forEach(h => {
+        const u = h.userName || state.currentUser?.name || 'Ukjent';
+        if (!byUser[u]) byUser[u] = { shifts: 0, netMs: 0, devs: 0 };
+        byUser[u].shifts++;
+        byUser[u].netMs += getTotals(h).netMs;
+        byUser[u].devs += (h.deviations || []).length;
+      });
+      document.getElementById('admin-users-overview').innerHTML = Object.keys(byUser).length
+        ? Object.entries(byUser).map(([u, st]) => `<div class="bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2 flex justify-between"><span class="font-bold text-white">${u}</span><span>${st.shifts} skift · ${fmtHMS(st.netMs)} · ${st.devs} avvik</span></div>`).join('')
+        : '<div class="text-slate-500">Ingen registrerte brukerdata ennå.</div>';
+      render();
+      openModal('modal-admin');
+    });
+
+    document.getElementById('btn-admin-add-project').addEventListener('click', () => {
+      const name = document.getElementById('admin-proj-name').value.trim();
+      if (!name) return showToast('Skriv inn prosjektnavn.', 'warning');
+      const p = {
+        id: 'p-' + Date.now(),
+        name,
+        number: document.getElementById('admin-proj-number').value.trim(),
+        info: document.getElementById('admin-proj-info').value.trim()
+      };
+      state.projects.push(p);
+      state.selectedProjectId = p.id;
+      document.getElementById('admin-proj-name').value = '';
+      document.getElementById('admin-proj-number').value = '';
+      document.getElementById('admin-proj-info').value = '';
+      saveState(); render(); showToast('Prosjekt lagt til i Admin', 'success');
+    });
+
+    document.getElementById('btn-admin-add-contact').addEventListener('click', () => {
+      const name = document.getElementById('admin-contact-name').value.trim();
+      const info = document.getElementById('admin-contact-phone').value.trim();
+      if (!name || !info) return showToast('Fyll inn navn og kontaktinfo.', 'warning');
+      state.contacts.push({ name, info });
+      document.getElementById('admin-contact-name').value = '';
+      document.getElementById('admin-contact-phone').value = '';
+      saveState(); showToast('Kontakt lagt til', 'success');
+    });
+
+    document.getElementById('btn-admin-save-urls').addEventListener('click', () => {
+      state.pttUrl = document.getElementById('admin-ptt-url').value.trim();
+      state.syncUrl = document.getElementById('admin-sync-url').value.trim();
+      saveState(); showToast('Lenker lagret', 'success');
+    });
+
+    bindHoldButton(document.getElementById('btn-reset-app'), 3000, () => {
+      askConfirm('Nullstill alle data', 'Slette all lokal historikk, notater og prosjekter?', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        state = structuredClone(defaultState);
+        render(); tick(); closeModal('modal-admin');
+        showToast('Alle data slettet', 'info');
+      });
+    });
+
+    render();
+    tick();
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html>
