@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#020617" />
-  <title>Timelogger &amp; Avvik – Gemini v2</title>
+  <title>Timelogger &amp; Avvik – Gemini v3</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
@@ -337,7 +337,7 @@
       user: { name: '', phone: '', email: '' },
       contacts: [],
       pttUrl: '',
-      syncUrl: 'https://script.google.com/macros/s/AKfycbwD16f0doYOk_dn4QUsdPqLhsqr4LEJyf871rqrRz4JZDJDOBnVKLadQETIBjZP-fE/exec',
+      syncUrl: 'https://script.google.com/macros/s/AKfycbx4o7CV34B3C537wk2SXaC8lxHvf14-lfPuH_uxEAH4cyFkdDTguuEB6VMKZFGo2EHIeQ/exec',
       activeShift: null,
       history: [],
       quickDeviations: [],
@@ -357,9 +357,11 @@
     function loadState() {
       try {
         const p = JSON.parse(localStorage.getItem(KEY) || '{}');
+        const migratedSyncUrl = (!p.syncUrl || p.syncUrl === 'https://script.google.com/macros/s/AKfycbwD16f0doYOk_dn4QUsdPqLhsqr4LEJyf871rqrRz4JZDJDOBnVKLadQETIBjZP-fE/exec') ? defState.syncUrl : p.syncUrl;
         return {
           ...structuredClone(defState),
           ...p,
+          syncUrl: migratedSyncUrl,
           user: { ...defState.user, ...(p.user || {}) },
           projects: Array.isArray(p.projects) ? p.projects : [],
           contacts: Array.isArray(p.contacts) ? p.contacts : [],
