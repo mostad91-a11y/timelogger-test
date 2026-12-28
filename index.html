@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#020617" />
-  <title>Timelogger &amp; Avvik – v6.0</title>
+  <title>Timelogger &amp; Avvik – v7.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
@@ -16,6 +16,7 @@
     .hold-fill { position:absolute; left:0; top:0; bottom:0; width:0%; background:rgba(255,255,255,.28); pointer-events:none; }
     .hold-label { position:relative; z-index:1; }
     .no-select { user-select:none; touch-action:manipulation; }
+    .pin-mask { -webkit-text-security: disc; }
     @keyframes rec-pulse {
       0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.55); }
       50% { box-shadow: 0 0 0 8px rgba(225, 29, 72, 0); }
@@ -27,10 +28,10 @@
   <div id="toast-container" class="fixed top-3 left-1/2 -translate-x-1/2 z-[140] flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
 
   <div class="max-w-lg mx-auto min-h-screen flex flex-col px-3.5 pt-3 pb-8 gap-2.5">
-    <!-- TOPPLINJE: PROSJEKT & BRUKER (Admin er fjernet herfra og flyttet inn på Bruker kun for Mostad91@gmail.com) -->
+    <!-- TOPPLINJE: PROSJEKT & BRUKER (Admin er kun inne på Bruker for Mostad91@gmail.com) -->
     <header class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-1.5 min-w-0 flex-wrap flex-1">
-        <button id="btn-project-pill" type="button" class="btn-press px-3 py-1.5 rounded-full bg-slate-950 border border-slate-700 text-xs font-bold text-amber-300 truncate max-w-[185px]">
+        <button id="btn-project-pill" type="button" class="btn-press px-3 py-1.5 rounded-full bg-slate-950 border border-slate-700 text-xs font-bold text-amber-300 truncate max-w-[190px]">
           <span id="project-pill-label">Velg prosjekt</span>
         </button>
         <button id="btn-user-pill" type="button" class="btn-press px-3 py-1.5 rounded-full bg-slate-950 border border-slate-700 text-xs font-bold text-sky-300 truncate max-w-[175px]">
@@ -40,7 +41,7 @@
       <span id="sync-status-dot" title="Synk-status" class="w-2.5 h-2.5 rounded-full bg-slate-600 shrink-0"></span>
     </header>
 
-    <!-- KLOKKE OG DATO (Egen, tydelig seksjon langt oppe) -->
+    <!-- KLOKKE OG DATO -->
     <section id="status-card" class="bg-slate-950/90 border border-slate-800 rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
       <div class="flex flex-col min-w-0">
         <span id="live-date" class="text-xs font-bold text-slate-300 capitalize truncate">--</span>
@@ -50,6 +51,12 @@
       </div>
       <div id="live-clock" class="font-mono text-3xl font-black tracking-tight text-white leading-none tabular-nums">--:--</div>
     </section>
+
+    <!-- BESKJED TIL ALLE PÅ PROSJEKTET (mellom klokka og hovedknappene) -->
+    <section id="broadcast-section" class="hidden flex-col gap-1.5"></section>
+
+    <!-- KOMPAKT FESTET NOTAT (kun innholdsrubrikken – ingen overskrift/løsne/åpne notatbok) -->
+    <section id="pinned-section" class="hidden flex-col gap-1.5"></section>
 
     <!-- KLADD-VARSEL -->
     <div id="draft-banner" class="hidden rounded-2xl border border-amber-500/50 bg-amber-950/50 px-3.5 py-2 flex items-center justify-between gap-2">
@@ -63,90 +70,63 @@
       <button id="btn-undo" type="button" class="btn-press px-3 py-1 rounded-lg bg-sky-500 text-slate-950 text-xs font-black">Angre (5s)</button>
     </div>
 
-    <!-- FESTEDE NOTATER (HUSKELISTE PÅ FRAMSIDEN) -->
-    <section id="pinned-section" class="hidden bg-amber-950/30 border border-amber-500/40 rounded-2xl p-2.5 flex-col gap-1.5">
-      <div class="flex items-center justify-between px-1">
-        <span class="text-[11px] font-black uppercase tracking-wide text-amber-300">📌 Huskeliste</span>
-        <button id="btn-open-notebook-from-pin" type="button" class="text-[10px] font-bold text-amber-200/80 underline">Åpne notatbok</button>
-      </div>
-      <div id="pinned-list" class="flex flex-col gap-1.5"></div>
-    </section>
-
-    <!-- HOVEDKNAPPER: [NPT + Start/Pause] | [Avvik / Tillegg] | [Telefon] -->
-    <section class="grid grid-cols-[1.2fr_1.15fr_0.75fr] gap-2 items-stretch">
-      <!-- VENSTRE: NPT vertikalt + én knapp kun for start, skift og pause -->
-      <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-2 flex flex-col justify-between gap-2">
+    <!-- HOVEDRAD: [NPT + Start/Ta pause/Fortsett] | [PTT / Walkie-talkie] (Avvik & Tillegg fjernet herfra) -->
+    <section class="grid grid-cols-[1.35fr_1fr] gap-2 items-stretch">
+      <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-2.5 flex flex-col justify-between gap-2">
         <div id="npt-vertical" class="flex flex-col gap-1 text-[11px] font-mono font-bold px-1">
           <div class="flex items-center justify-between text-emerald-300"><span>N</span><span id="counter-net">00:00</span></div>
-          <div class="flex items-center justify-between text-amber-300"><span>P</span><span id="counter-pause">00:00</span></div>
+          <div class="flex items-center justify-between text-orange-300"><span>P</span><span id="counter-pause">00:00</span></div>
           <div class="flex items-center justify-between text-sky-300"><span>T</span><span id="counter-extra">00:00</span></div>
         </div>
-        <button id="btn-shift-pause" type="button" class="btn-press w-full min-h-[54px] rounded-xl bg-white text-slate-950 border border-slate-300 font-black text-xs leading-tight px-2 py-2 text-center">
+        <button id="btn-shift-pause" type="button" class="btn-press w-full min-h-[54px] rounded-xl bg-white text-slate-950 border border-slate-300 font-black text-sm leading-tight px-2 py-2 text-center">
           Start skift
         </button>
       </div>
 
-      <!-- MIDTEN: Avvik og Tillegg (ved siden av NPT) -->
-      <div class="flex flex-col gap-2">
-        <button id="btn-deviation" type="button" class="btn-press flex-1 min-h-[58px] rounded-2xl bg-rose-600 text-white border border-rose-400/50 px-2 py-2 flex flex-col items-center justify-center no-select">
-          <span class="font-black text-sm leading-tight">Avvik</span>
-          <span class="text-[9px] text-rose-100/85 mt-0.5 leading-tight">1× skjema · 2× rask</span>
-        </button>
-        <button id="btn-extra" type="button" disabled class="btn-press flex-1 min-h-[58px] rounded-2xl bg-white text-slate-950 border border-slate-300 font-black text-sm px-2 py-2 disabled:opacity-40">
-          Tillegg
-        </button>
-      </div>
-
-      <!-- HØYRE: Telefon / kontaktliste (ved siden av der igjen) -->
-      <button id="btn-open-contacts" type="button" class="btn-press rounded-2xl bg-slate-950 border border-emerald-500/40 text-emerald-300 flex flex-col items-center justify-center gap-1 px-1.5 py-2">
-        <span class="text-2xl leading-none">☎</span>
-        <span class="text-[11px] font-black">Telefon</span>
+      <!-- WALKIE-TALKIE (flyttet opp der Telefon stod) -->
+      <button id="btn-ptt" type="button" class="btn-press rounded-2xl bg-slate-950 border border-indigo-500/50 text-indigo-200 flex flex-col items-center justify-center gap-1.5 px-2 py-3">
+        <span class="text-2xl leading-none">📻</span>
+        <span class="text-xs font-black text-center leading-tight">Walkie-talkie</span>
       </button>
     </section>
 
-    <!-- BYTTE AV KNAPPER: Dagens utførelse + PTT øverst; Tale + Kalkulator nederst -->
-    <section class="flex flex-col gap-2">
-      <div class="grid grid-cols-2 gap-2">
-        <button id="btn-open-daily-report" type="button" class="btn-press min-h-[46px] rounded-2xl bg-slate-800 border border-slate-600 text-xs font-bold text-emerald-200 px-2">Dagens utførelse</button>
-        <button id="btn-ptt" type="button" class="btn-press min-h-[46px] rounded-2xl bg-slate-950 border border-indigo-500/40 text-xs font-bold text-indigo-200 px-2">PTT / Walkie-talkie</button>
-      </div>
-      <div class="grid grid-cols-2 gap-2">
-        <button id="btn-speak" type="button" class="btn-press min-h-[46px] rounded-2xl bg-indigo-600 text-white border border-indigo-400/60 text-xs font-black px-2">🎤 Tale</button>
-        <button id="btn-open-calc" type="button" class="btn-press min-h-[46px] rounded-2xl bg-slate-950 border border-slate-700 text-xs font-black text-emerald-300 no-select px-2">🧮 Kalkulator</button>
-      </div>
+    <!-- VERKTØYRAD: Dagens utførelse | Telefon (byttet ned) | Kalkulator (stemmestyrt) -->
+    <section class="grid grid-cols-3 gap-2">
+      <button id="btn-open-daily-report" type="button" class="btn-press min-h-[48px] rounded-2xl bg-slate-800 border border-slate-600 text-xs font-bold text-emerald-200 px-2 leading-tight">Dagens utførelse</button>
+      <button id="btn-open-contacts" type="button" class="btn-press min-h-[48px] rounded-2xl bg-slate-950 border border-emerald-500/40 text-xs font-black text-emerald-300 px-2">☎ Telefon</button>
+      <button id="btn-open-calc" type="button" class="btn-press min-h-[48px] rounded-2xl bg-slate-950 border border-slate-700 text-xs font-black text-amber-200 no-select px-2">🧮 Kalkulator</button>
     </section>
 
-    <!-- NOTATBOK-RUBRIKK OG SKRIVEFELT -->
+    <!-- NOTATBOK-SEKSJON (Én ryddig taleinngang + rød TEST-knapp) -->
     <section id="notebook-card" class="bg-slate-950/85 border border-slate-800 rounded-2xl p-3 flex flex-col gap-2.5 transition-colors">
-      <!-- Rubrikk: Klikkbar "Notatbok" + teller rett inntil + Tale + rød TEST-snakkeknapp -->
-      <div class="flex items-center justify-between gap-1.5">
-        <button id="btn-open-notebook" type="button" class="btn-press flex-1 py-2 px-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-black text-left flex items-center gap-1.5 min-w-0">
+      <!-- Rubrikk: Klikkbar "Notatbok" + teller + rød TEST-snakkeknapp -->
+      <div class="flex items-center justify-between gap-2">
+        <button id="btn-open-notebook" type="button" class="btn-press flex-1 py-2 px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs font-black text-left flex items-center gap-1.5 min-w-0">
           <span class="truncate">📓 Notatbok</span>
           <span id="notebook-count-badge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-[11px] font-black text-amber-300 shrink-0">0</span>
         </button>
-        <button id="btn-notebook-header-voice" type="button" class="btn-press py-2 px-2.5 rounded-xl bg-indigo-600 text-white border border-indigo-400/60 text-xs font-black shrink-0">🎤 Tale</button>
-        <button id="btn-notebook-test-voice" type="button" title="Snakk inn feil/endringer under test (sendes til eget Testnotater-ark)" class="btn-press py-2 px-2.5 rounded-xl bg-red-600 text-white border border-red-400 text-xs font-black shrink-0">🎤 TEST</button>
+        <button id="btn-notebook-test-voice" type="button" title="Snakk inn feil/endringer under test (sendes kun til Testnotater)" class="btn-press py-2 px-3 rounded-xl bg-red-600 text-white border border-red-400 text-xs font-black shrink-0">🎤 TEST</button>
       </div>
 
       <!-- Rød TEST-modus indikator -->
       <div id="test-mode-banner" class="hidden items-center justify-between gap-2 px-3 py-2 rounded-xl bg-red-950/85 border border-red-500 text-[11px] font-bold text-red-100">
-        <span>🔴 TEST-NOTAT (<span id="test-round-label">v6.0</span>) – sendes kun til Testnotater-arket</span>
+        <span>🔴 TEST-NOTAT (<span id="test-round-label">v7.0</span>) – kun til Testnotater</span>
         <button id="btn-cancel-test-mode" type="button" class="px-2 py-0.5 rounded bg-slate-900 border border-red-400/50 text-red-200 font-black shrink-0">Avbryt</button>
       </div>
 
-      <!-- Live dikteringsbanner -->
-      <div id="dictation-live-banner" class="hidden items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-rose-950/70 border border-rose-500/50 text-[11px] font-bold text-rose-200">
+      <!-- Live opptak / Gemini nesten-live banner -->
+      <div id="dictation-live-banner" class="hidden items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-rose-950/75 border border-rose-500/50 text-[11px] font-bold text-rose-100">
         <div class="flex items-center gap-1.5 min-w-0">
-          <span id="dictation-live-label" class="truncate">🔴 Tar opp sammenhengende…</span>
-          <span id="audio-rec-badge" class="px-1.5 py-0.5 rounded bg-slate-900/80 text-[10px] font-bold text-emerald-300 shrink-0">🎙️ Lyd</span>
+          <span id="dictation-live-label" class="truncate">🔴 Tar opp lyd (pausekutt maks 8s)…</span>
+          <span id="audio-rec-badge" class="px-1.5 py-0.5 rounded bg-slate-900/90 text-[10px] font-bold text-emerald-300 shrink-0">🎙️ Gemini</span>
         </div>
-        <button id="btn-stop-dictation-banner" type="button" class="px-2 py-0.5 rounded bg-rose-600 text-white font-black shrink-0">Stopp</button>
+        <button id="btn-stop-dictation-banner" type="button" class="px-2.5 py-0.5 rounded bg-rose-600 text-white font-black shrink-0">Stopp</button>
       </div>
 
-      <!-- Skrivefelt ("Skriv") med mikrofonknappen inni der teksten kommer opp -->
+      <!-- Skrivefelt ("Skriv...") med mikrofonknappen inni -->
       <div class="relative">
-        <textarea id="notebook-textarea" rows="3" placeholder="Skriv..." class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 pr-12 text-sm text-white placeholder:text-slate-500 resize-none"></textarea>
-        <button id="btn-inline-mic" type="button" title="Dikter rett inn i skrivefeltet" class="btn-press absolute right-2 bottom-2 w-9 h-9 rounded-xl bg-indigo-600 text-white border border-indigo-400/60 flex items-center justify-center text-sm shadow">🎤</button>
+        <textarea id="notebook-textarea" rows="3" placeholder="Skriv eller trykk 🎤 for tale..." class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 pr-12 text-sm text-white placeholder:text-slate-500 resize-none"></textarea>
+        <button id="btn-inline-mic" type="button" title="Start / stopp lydopptak med nesten-live Gemini-teksting" class="btn-press absolute right-2 bottom-2 w-10 h-10 rounded-xl bg-indigo-600 text-white border border-indigo-400/60 flex items-center justify-center text-base shadow">🎤</button>
       </div>
 
       <!-- Lagre TEST-notat (vises kun i rød TEST-modus) -->
@@ -154,7 +134,7 @@
         🔴 Send TEST-notat til arket «Testnotater»
       </button>
 
-      <!-- Tre knapper med lik størrelse under skrivefeltet: Notat | Avvik | Tillegg -->
+      <!-- Tre like store knapper under skrivefeltet: Notat | Avvik | Tillegg -->
       <div id="normal-save-row" class="grid grid-cols-3 gap-2">
         <button id="btn-save-as-note" type="button" class="btn-press py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-black text-center">Notat</button>
         <button id="btn-save-as-dev" type="button" class="btn-press py-2.5 rounded-xl bg-rose-600 text-white text-xs font-black text-center">Avvik</button>
@@ -163,7 +143,7 @@
     </section>
 
     <!-- AVSLUTT ARBEID -->
-    <footer class="pt-1">
+    <footer class="pt-1 mt-auto">
       <button id="btn-end-shift" type="button" disabled class="btn-press w-full min-h-[52px] rounded-2xl bg-slate-950 border border-rose-500/50 text-rose-300 font-black text-sm uppercase disabled:opacity-35">Avslutt arbeid</button>
     </footer>
   </div>
@@ -187,7 +167,7 @@
         <button type="button" data-nb-filter="extra" class="py-1.5 rounded-lg bg-slate-800 text-slate-300">Tillegg</button>
       </div>
 
-      <div class="text-[10px] text-slate-400">Hold inne på et punkt eller trykk <b class="text-slate-200">⋮</b> for å feste, slette eller registrere som avvik.</div>
+      <div class="text-[10px] text-slate-400">Hold inne på et punkt eller trykk <b class="text-slate-200">⋮</b> for valgmeny (fest, beskjed til alle, avvik, timeliste, slett).</div>
 
       <div id="notebook-overview-list" class="flex flex-col gap-2 overflow-y-auto pr-0.5 min-h-[120px]"></div>
     </div>
@@ -201,95 +181,136 @@
         <button data-close-modal="modal-note-menu" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button>
       </div>
       <div id="note-menu-preview" class="text-xs text-slate-200 bg-slate-950 border border-slate-800 rounded-xl p-2.5 max-h-24 overflow-y-auto"></div>
-      <button id="btn-menu-pin" type="button" class="btn-press py-3 px-3 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-black text-left">📌 Fest til huskeliste på framsiden</button>
+      <button id="btn-menu-pin" type="button" class="btn-press py-3 px-3 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-black text-left">📌 Fest til framsiden</button>
+      <button id="btn-menu-broadcast" type="button" class="btn-press py-3 px-3 rounded-xl bg-indigo-600/25 border border-indigo-400/50 text-indigo-200 text-xs font-black text-left">📢 Beskjed til alle på prosjektet</button>
       <button id="btn-menu-to-dev" type="button" class="btn-press py-3 px-3 rounded-xl bg-rose-600/25 border border-rose-500/50 text-rose-200 text-xs font-black text-left">⚠️ Registrer som avvik (rapport + timeliste)</button>
       <button id="btn-menu-timesheet" type="button" class="btn-press py-3 px-3 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-200 text-xs font-black text-left">📋 Ta med i timeliste</button>
       <button id="btn-menu-delete" type="button" class="btn-press py-3 px-3 rounded-xl bg-slate-950 border border-rose-500/40 text-rose-400 text-xs font-black text-left">🗑️ Slett</button>
     </div>
   </div>
 
-  <!-- MODAL: PROSJEKTVELGER + TEAM UP + AKTIVE BRUKERE -->
-  <div id="modal-project" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-4 flex flex-col gap-3 max-h-[90vh] overflow-y-auto">
+  <!-- MODAL: STRUKTURERT PROSJEKTVISNING (Info/Filer, Brukere & Team Up, Timelister, Avvik) -->
+  <div id="modal-project" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-4 flex flex-col gap-3 max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-center gap-2">
-        <h2 class="font-black">Prosjekt &amp; Team Up</h2>
+        <h2 class="font-black text-base">📁 Prosjekt</h2>
         <div class="flex items-center gap-1.5">
           <button id="btn-refresh-project-sync" type="button" class="px-2.5 py-1 rounded bg-slate-800 text-[11px] font-bold text-sky-300">↻ Oppdater</button>
           <button data-close-modal="modal-project" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button>
         </div>
       </div>
 
+      <!-- Prosjektvelger -->
       <div id="project-list" class="flex flex-col gap-1.5"></div>
-      <div id="project-detail-box" class="text-xs text-slate-300 bg-slate-950 p-3 rounded-xl border border-slate-800"></div>
 
-      <!-- TEAM UP-SEKSJON (bytte mellom team og uavhengig uten å endre/slette brukerprofil) -->
-      <div id="team-up-card" class="bg-slate-950 border border-sky-500/40 rounded-xl p-3 flex flex-col gap-2">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-black text-sky-300">🤝 Team Up på prosjektet</span>
-          <span id="team-up-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-slate-800 text-slate-300">Uavhengig</span>
-        </div>
-        <div id="existing-teams-chips" class="flex flex-wrap gap-1.5"></div>
-        <div class="flex gap-1.5">
-          <input id="input-team-up-name" type="text" placeholder="Team-navn (f.eks. Team 1)" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white" />
-          <button id="btn-team-up-join" type="button" class="btn-press px-3 py-2 rounded-xl bg-sky-600 text-white text-xs font-black shrink-0">Team Up</button>
-        </div>
-        <button id="btn-team-up-solo" type="button" class="btn-press py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">Jobb uavhengig (forlat team)</button>
+      <!-- Faner inne på prosjektet -->
+      <div id="project-tabs-bar" class="grid grid-cols-4 gap-1 text-[11px] font-black border-t border-slate-800 pt-2.5">
+        <button type="button" data-proj-tab="info" class="py-1.5 rounded-lg bg-amber-500 text-slate-950">Info/Filer</button>
+        <button type="button" data-proj-tab="users" class="py-1.5 rounded-lg bg-slate-800 text-slate-300">Brukere</button>
+        <button type="button" data-proj-tab="timesheets" class="py-1.5 rounded-lg bg-slate-800 text-slate-300">Timelister</button>
+        <button type="button" data-proj-tab="deviations" class="py-1.5 rounded-lg bg-slate-800 text-slate-300">Avvik</button>
       </div>
 
-      <!-- AKTIVE BRUKERE PÅ PROSJEKTET (synket toveis via Google Sheets) -->
-      <div class="flex flex-col gap-1.5">
-        <div class="text-xs font-black text-slate-300">👥 Brukere på dette prosjektet</div>
-        <div id="project-users-list" class="flex flex-col gap-1.5 text-xs"></div>
+      <!-- FANE 1: INFO & FILER -->
+      <div id="proj-tab-info" class="flex flex-col gap-2.5">
+        <div id="project-detail-box" class="text-xs text-slate-200 bg-slate-950 p-3 rounded-xl border border-slate-800 flex flex-col gap-1.5"></div>
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-amber-300">📎 Tegninger &amp; filer</span>
+            <label id="proj-file-upload-wrap" class="hidden px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px] font-black cursor-pointer">
+              + Last opp fil
+              <input id="input-proj-file-upload" type="file" class="hidden" />
+            </label>
+          </div>
+          <div id="project-files-list" class="flex flex-col gap-1.5 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- FANE 2: BRUKERE & TEAM UP -->
+      <div id="proj-tab-users" class="hidden flex-col gap-2.5">
+        <div id="team-up-card" class="bg-slate-950 border border-sky-500/40 rounded-xl p-3 flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-black text-sky-300">🤝 Team Up på prosjektet</span>
+            <span id="team-up-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-slate-800 text-slate-300">Uavhengig</span>
+          </div>
+          <div id="existing-teams-chips" class="flex flex-wrap gap-1.5"></div>
+          <div class="flex gap-1.5">
+            <input id="input-team-up-name" type="text" autocomplete="off" placeholder="Team-navn (f.eks. Team 1)" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white" />
+            <button id="btn-team-up-join" type="button" class="btn-press px-3 py-2 rounded-xl bg-sky-600 text-white text-xs font-black shrink-0">Team Up</button>
+          </div>
+          <button id="btn-team-up-solo" type="button" class="btn-press py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">Jobb uavhengig (forlat team)</button>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <div class="text-xs font-black text-slate-300">👥 Brukere på dette prosjektet</div>
+          <div id="project-users-list" class="flex flex-col gap-1.5 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- FANE 3: TIMELISTER FOR PROSJEKTET -->
+      <div id="proj-tab-timesheets" class="hidden flex-col gap-2">
+        <div id="project-timesheets-list" class="flex flex-col gap-1.5 text-xs"></div>
+      </div>
+
+      <!-- FANE 4: AVVIK FOR PROSJEKTET -->
+      <div id="proj-tab-deviations" class="hidden flex-col gap-2">
+        <div class="flex justify-end">
+          <button id="btn-proj-new-dev" type="button" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-black">+ Nytt avviksskjema</button>
+        </div>
+        <div id="project-deviations-list" class="flex flex-col gap-1.5 text-xs"></div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: BRUKERPROFIL, MIN TIMELISTE & ADMIN (KUN FOR Mostad91@gmail.com) -->
+  <!-- MODAL: STRIPPET BRUKERPROFIL (kun profil + Admin for Mostad91@gmail.com + én Timelister-knapp) -->
   <div id="modal-user" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-4 flex flex-col gap-2.5 max-h-[90vh] overflow-y-auto">
-      <div class="flex justify-between items-center"><h2 class="font-black">Brukerprofil &amp; min timeliste</h2><button data-close-modal="modal-user" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button></div>
-      <input id="input-user-name" type="text" placeholder="Navn *" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
-      <div class="grid grid-cols-2 gap-2">
-        <input id="input-user-phone" type="tel" placeholder="Telefon *" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
-        <input id="input-user-email" type="email" placeholder="E-post *" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-4 flex flex-col gap-3">
+      <div class="flex justify-between items-center">
+        <h2 class="font-black text-base">👤 Brukerprofil</h2>
+        <button data-close-modal="modal-user" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button>
       </div>
-      <button id="btn-save-user" type="button" class="btn-press py-2.5 rounded-xl bg-sky-600 text-xs font-black">Lagre bruker (uten passord)</button>
 
-      <!-- ADMIN-KNAPP: KUN SYNLIG FOR Mostad91@gmail.com (også ved opprett ny bruker) -->
-      <button id="btn-open-admin" type="button" class="hidden btn-press py-2.5 px-3 rounded-xl bg-amber-500/20 border border-amber-400/60 text-amber-200 text-xs font-black flex items-center justify-center gap-2">
-        <span>🛡️</span>
-        <span>Åpne Administrator (passord)</span>
+      <div class="flex flex-col gap-2">
+        <input id="input-user-name" type="text" autocomplete="name" placeholder="Navn *" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm" />
+        <input id="input-user-phone" type="tel" autocomplete="tel" placeholder="Telefon *" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm" />
+        <input id="input-user-email" type="email" autocomplete="email" placeholder="E-post *" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm" />
+        <button id="btn-save-user" type="button" class="btn-press py-2.5 rounded-xl bg-sky-600 text-xs font-black">Lagre bruker</button>
+      </div>
+
+      <!-- ÉN REN TIMELISTER-KNAPP -->
+      <button id="btn-open-simple-timesheet" type="button" class="btn-press py-3 px-4 rounded-xl bg-emerald-600/25 border border-emerald-500/50 text-emerald-200 text-sm font-black flex items-center justify-center gap-2">
+        <span>🕒</span>
+        <span>Timelister</span>
       </button>
 
-      <!-- ENKEL TIMELISTE (UKE / MÅNED) + SEND PÅ E-POST -->
-      <div class="border-t border-slate-800 pt-2.5 flex flex-col gap-2">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-black text-emerald-300">🕒 Min timeliste</span>
-          <div class="flex gap-1">
-            <button id="btn-ts-week" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-black">Uke</button>
-            <button id="btn-ts-month" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-black">Måned</button>
-          </div>
-        </div>
-        <div id="user-simple-timesheet" class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-[11px]"></div>
-        <div class="grid grid-cols-2 gap-2">
-          <button id="btn-email-simple-ts" type="button" class="btn-press py-2 rounded-xl bg-sky-700 text-white text-xs font-black">✉️ Send til e-post</button>
-          <button id="btn-export-simple-ts" type="button" class="btn-press py-2 rounded-xl bg-emerald-700 text-white text-xs font-black">Last ned CSV</button>
+      <!-- ADMIN-KNAPP: KUN SYNLIG FOR Mostad91@gmail.com (også ved opprett ny bruker) -->
+      <button id="btn-open-admin" type="button" class="hidden btn-press py-3 px-4 rounded-xl bg-amber-500/20 border border-amber-400/60 text-amber-200 text-xs font-black flex items-center justify-center gap-2">
+        <span>🛡️</span>
+        <span>Administrator</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: ENKEL TIMELISTE (åpnes fra Timelister-knappen i brukerprofilen – ingen duplikat) -->
+  <div id="modal-simple-timesheet" class="hidden fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-4 flex flex-col gap-3 max-h-[88vh] overflow-y-auto">
+      <div class="flex justify-between items-center gap-2">
+        <h2 class="font-black text-base text-emerald-300">🕒 Min timeliste</h2>
+        <button data-close-modal="modal-simple-timesheet" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button>
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs text-slate-400">Velg periode:</span>
+        <div class="flex gap-1.5">
+          <button id="btn-ts-week" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-black">Uke</button>
+          <button id="btn-ts-month" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-black">Måned</button>
         </div>
       </div>
 
-      <!-- DETALJERT SKIFTHISTORIKK -->
-      <div class="border-t border-slate-800 pt-2 flex flex-col gap-2">
-        <div class="grid grid-cols-3 gap-1.5">
-          <select id="hist-period" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs">
-            <option value="week">Denne uke</option>
-            <option value="month">Denne måned</option>
-            <option value="all">Alle</option>
-            <option value="day">I dag</option>
-          </select>
-          <select id="hist-project" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs col-span-2"></select>
-        </div>
-        <button id="btn-export-day-file" type="button" class="py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-[11px] font-bold text-slate-300">Eksporter avviksoversikt (CSV)</button>
-        <div id="user-history-list" class="flex flex-col gap-2"></div>
+      <div id="user-simple-timesheet" class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs"></div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btn-email-simple-ts" type="button" class="btn-press py-2.5 rounded-xl bg-sky-700 text-white text-xs font-black">✉️ Send til e-post</button>
+        <button id="btn-export-simple-ts" type="button" class="btn-press py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-black">Last ned CSV</button>
       </div>
     </div>
   </div>
@@ -308,7 +329,7 @@
     </div>
   </div>
 
-  <!-- MODAL: TILLEGGSARBEID -->
+  <!-- MODAL: TILLEGGSARBEID (fra–til etter skift eller live) -->
   <div id="modal-extra" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-4 flex flex-col gap-2">
       <div class="flex justify-between items-center"><h2 id="extra-modal-title" class="font-black">Tilleggsarbeid</h2><button data-close-modal="modal-extra" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button></div>
@@ -326,7 +347,7 @@
     </div>
   </div>
 
-  <!-- MODAL: AVVIK (kun galleri/foto, maks 4 bilder) -->
+  <!-- MODAL: AVVIKSSKJEMA (kun galleri/foto, maks 4 bilder) -->
   <div id="modal-deviation" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-4 flex flex-col gap-2.5 max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-center"><h2 id="dev-modal-title" class="font-black">Registrer avvik</h2><button id="btn-close-dev-draft" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk (kladd)</button></div>
@@ -349,26 +370,6 @@
     </div>
   </div>
 
-  <!-- MODAL: DAGENS REGISTRERTE AVVIK -->
-  <div id="modal-today-devs" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-4 flex flex-col gap-2 max-h-[88vh] overflow-y-auto">
-      <div class="flex justify-between items-center"><h2 class="font-black">Dagens registrerte avvik</h2><button data-close-modal="modal-today-devs" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button></div>
-      <div id="today-devs-list" class="flex flex-col gap-2"></div>
-    </div>
-  </div>
-
-  <!-- MODAL: HURTIGAVVIK (2× trykk på Avvik) -->
-  <div id="modal-quick-dev" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-rose-500/50 rounded-2xl w-full max-w-md p-4 flex flex-col gap-2.5">
-      <div class="flex justify-between items-center"><h2 class="font-black text-rose-300">Hurtigavvik (tale / tekst)</h2><button data-close-modal="modal-quick-dev" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button></div>
-      <textarea id="input-quick-dev-text" rows="3" placeholder="Snakk eller skriv avviket..." class="bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm"></textarea>
-      <div class="grid grid-cols-2 gap-2">
-        <button id="btn-quick-dev-dictate" type="button" class="py-2.5 rounded-xl bg-indigo-600 text-xs font-black">🎤 Dikter</button>
-        <button id="btn-save-quick-dev" type="button" class="py-2.5 rounded-xl bg-rose-600 text-xs font-black">Lagre avvik</button>
-      </div>
-    </div>
-  </div>
-
   <!-- MODAL: DAGENS UTFØRELSE -->
   <div id="modal-daily-report" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-4 flex flex-col gap-2.5">
@@ -379,11 +380,22 @@
     </div>
   </div>
 
-  <!-- MODAL: KALKULATOR -->
+  <!-- MODAL: STEMMESTYRT KALKULATOR (aktiverer tale automatisk, leser svar høyt, lagrer ingenting) -->
   <div id="modal-calc" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-xs p-4 flex flex-col gap-2">
-      <div class="flex justify-between items-center"><h2 class="font-black">Kalkulator</h2><button data-close-modal="modal-calc" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button></div>
-      <input id="calc-display" type="text" readonly value="0" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-right font-mono text-xl font-black text-emerald-300" />
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-xs p-4 flex flex-col gap-2.5">
+      <div class="flex justify-between items-center">
+        <h2 class="font-black">🧮 Kalkulator</h2>
+        <button data-close-modal="modal-calc" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button>
+      </div>
+
+      <button id="btn-calc-voice" type="button" class="btn-press py-2 px-3 rounded-xl bg-indigo-600 text-white text-xs font-black flex items-center justify-center gap-1.5">
+        <span>🎤</span>
+        <span id="calc-voice-status">Snakk regnestykke…</span>
+      </button>
+
+      <div id="calc-spoken-expr" class="text-[11px] text-slate-400 text-right min-h-[16px] px-1 truncate"></div>
+      <input id="calc-display" type="text" readonly value="0" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-right font-mono text-2xl font-black text-emerald-300" />
+
       <div class="grid grid-cols-4 gap-1.5 text-sm font-black">
         <button data-calc="C" class="py-2.5 rounded-xl bg-slate-800 text-rose-300">C</button>
         <button data-calc="BS" class="py-2.5 rounded-xl bg-slate-800">⌫</button>
@@ -397,11 +409,11 @@
     </div>
   </div>
 
-  <!-- MODAL: PASSORD FOR ADMIN -->
+  <!-- MODAL: ADMIN-PIN (kun 1 gang! Ingen type=password så Chrome ikke spør om å lagre passord) -->
   <div id="modal-admin-auth" class="hidden fixed inset-0 z-[70] bg-black/80 flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-xs p-4 flex flex-col gap-2.5">
-      <div class="flex justify-between items-center"><h2 class="font-black">Admin-passord</h2><button data-close-modal="modal-admin-auth" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button></div>
-      <input id="input-admin-password" type="password" placeholder="Passord (standard: 1234)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+      <div class="flex justify-between items-center"><h2 class="font-black">Admin-kode (kun én gang)</h2><button data-close-modal="modal-admin-auth" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button></div>
+      <input id="input-admin-pin" type="text" readonly onfocus="this.removeAttribute('readonly')" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="numeric" placeholder="Kode (standard: 1234)" class="pin-mask bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
       <button id="btn-admin-login" type="button" class="py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-black">Lås opp Admin</button>
     </div>
   </div>
@@ -409,40 +421,50 @@
   <!-- MODAL: ADMIN MENY -->
   <div id="modal-admin" class="hidden fixed inset-0 z-[70] bg-black/80 flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-4 flex flex-col gap-2">
-      <div class="flex justify-between items-center"><h2 class="font-black">Administrator</h2><button data-close-modal="modal-admin" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button></div>
-      <button id="admin-menu-project" type="button" class="py-3 px-4 rounded-xl bg-slate-950 border border-slate-800 text-left text-sm font-bold text-amber-300">📁 Opprett prosjekt</button>
-      <button id="admin-menu-timesheets" type="button" class="py-3 px-4 rounded-xl bg-slate-950 border border-slate-800 text-left text-sm font-bold text-emerald-300">🕒 Timelister</button>
-      <button id="admin-menu-deviations" type="button" class="py-3 px-4 rounded-xl bg-slate-950 border border-slate-800 text-left text-sm font-bold text-rose-300">⚠️ Avvik</button>
+      <div class="flex justify-between items-center"><h2 class="font-black">🛡️ Administrator</h2><button data-close-modal="modal-admin" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button></div>
+      <button id="admin-menu-project" type="button" class="py-3 px-4 rounded-xl bg-slate-950 border border-slate-800 text-left text-sm font-bold text-amber-300">📁 Opprett / oppdater prosjekt</button>
+      <button id="admin-menu-timesheets" type="button" class="py-3 px-4 rounded-xl bg-slate-950 border border-slate-800 text-left text-sm font-bold text-emerald-300">🕒 Timelister (alle)</button>
+      <button id="admin-menu-deviations" type="button" class="py-3 px-4 rounded-xl bg-slate-950 border border-slate-800 text-left text-sm font-bold text-rose-300">⚠️ Avvik (alle)</button>
       <button id="admin-menu-tasks" type="button" class="py-3 px-4 rounded-xl bg-slate-950 border border-slate-800 text-left text-sm font-bold text-sky-300">☑️ Dagens utførelse (sjekkpunkter)</button>
-      <button id="admin-menu-settings" type="button" class="py-3 px-4 rounded-xl bg-slate-950 border border-slate-800 text-left text-sm font-bold text-indigo-300">⚙️ Lenker, synk, testrunde &amp; passord</button>
+      <button id="admin-menu-settings" type="button" class="py-3 px-4 rounded-xl bg-slate-950 border border-slate-800 text-left text-sm font-bold text-indigo-300">⚙️ Lenker, synk, testrunde &amp; kode</button>
+      <button id="btn-admin-lock" type="button" class="mt-1 py-2 px-3 rounded-xl bg-slate-800 text-[11px] font-bold text-slate-400">🔒 Lås Admin-økt (krev kode neste gang)</button>
     </div>
   </div>
 
-  <!-- EGNE ADMIN-VINDUER -->
+  <!-- ADMIN: STRUKTURERT OPPRETT PROSJEKT -->
   <div id="modal-admin-project" class="hidden fixed inset-0 z-[80] bg-black/80 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-4 flex flex-col gap-2">
-      <div class="flex justify-between items-center"><h2 class="font-black">Opprett prosjekt</h2><button data-close-modal="modal-admin-project" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button></div>
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-4 flex flex-col gap-2 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center"><h2 class="font-black">📁 Opprett prosjekt</h2><button data-close-modal="modal-admin-project" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button></div>
       <input id="admin-proj-name" type="text" placeholder="Prosjektnavn *" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
-      <input id="admin-proj-number" type="text" placeholder="Prosjektnummer" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
-      <input id="admin-proj-info" type="text" placeholder="Mottakere / parametere / info" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+      <input id="admin-proj-number" type="text" placeholder="Prosjektnummer (f.eks. 26-96)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+      <input id="admin-proj-recipients" type="text" placeholder="Mottakere (e-post for avvik / timelister)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+      <textarea id="admin-proj-info" rows="2" placeholder="Adresse / byggherre / kontaktinfo" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm"></textarea>
+      <textarea id="admin-proj-params" rows="2" placeholder="Prosjektparametere / viktige regler / koder" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm"></textarea>
+      <label class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-amber-200 cursor-pointer flex items-center justify-between gap-2">
+        <span id="admin-proj-file-label" class="truncate">📎 Legg ved tegning / fil (valgfritt)</span>
+        <input id="admin-proj-file" type="file" class="hidden" />
+      </label>
       <button id="btn-admin-add-project" type="button" class="py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-black">Lagre &amp; synk prosjekt til alle</button>
     </div>
   </div>
 
+  <!-- ADMIN: TIMELISTER -->
   <div id="modal-admin-timesheets" class="hidden fixed inset-0 z-[80] bg-black/80 flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-4 flex flex-col gap-2 max-h-[85vh] overflow-y-auto">
-      <div class="flex justify-between items-center"><h2 class="font-black">Timelister</h2><button data-close-modal="modal-admin-timesheets" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button></div>
+      <div class="flex justify-between items-center"><h2 class="font-black">🕒 Timelister (Admin)</h2><button data-close-modal="modal-admin-timesheets" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button></div>
       <div id="admin-timesheets-list" class="flex flex-col gap-1.5 text-xs"></div>
     </div>
   </div>
 
+  <!-- ADMIN: AVVIK -->
   <div id="modal-admin-deviations" class="hidden fixed inset-0 z-[80] bg-black/80 flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-4 flex flex-col gap-2 max-h-[85vh] overflow-y-auto">
-      <div class="flex justify-between items-center"><h2 class="font-black">Avvik</h2><button data-close-modal="modal-admin-deviations" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button></div>
+      <div class="flex justify-between items-center"><h2 class="font-black">⚠️ Avvik (Admin)</h2><button data-close-modal="modal-admin-deviations" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button></div>
       <div id="admin-deviations-list" class="flex flex-col gap-1.5 text-xs"></div>
     </div>
   </div>
 
+  <!-- ADMIN: DAGENS UTFØRELSE -->
   <div id="modal-admin-tasks" class="hidden fixed inset-0 z-[80] bg-black/80 flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-4 flex flex-col gap-2">
       <div class="flex justify-between items-center"><h2 class="font-black">Dagens utførelse (admin)</h2><button data-close-modal="modal-admin-tasks" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button></div>
@@ -451,13 +473,14 @@
     </div>
   </div>
 
+  <!-- ADMIN: INNSTILLINGER -->
   <div id="modal-admin-settings" class="hidden fixed inset-0 z-[80] bg-black/80 flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-4 flex flex-col gap-2">
-      <div class="flex justify-between items-center"><h2 class="font-black">Lenker, synk &amp; passord</h2><button data-close-modal="modal-admin-settings" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button></div>
-      <input id="admin-test-round" type="text" placeholder="Aktiv testrunde (f.eks. Test v6.0)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
-      <input id="admin-ptt-url" type="text" placeholder="PTT / Zello / tel: URL" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
-      <input id="admin-sync-url" type="url" placeholder="Google Apps Script Web App-URL (/exec)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
-      <input id="admin-new-pass" type="text" placeholder="Nytt admin-passord" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
+      <div class="flex justify-between items-center"><h2 class="font-black">Lenker, synk &amp; kode</h2><button data-close-modal="modal-admin-settings" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button></div>
+      <input id="admin-test-round" type="text" autocomplete="off" placeholder="Aktiv testrunde (f.eks. Test v7.0)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
+      <input id="admin-ptt-url" type="text" autocomplete="off" placeholder="PTT / Zello / tel: URL" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
+      <input id="admin-sync-url" type="url" autocomplete="off" placeholder="Google Apps Script Web App-URL (/exec)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
+      <input id="admin-new-pass" type="text" readonly onfocus="this.removeAttribute('readonly')" autocomplete="off" placeholder="Ny admin-kode (valgfritt)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
       <button id="btn-admin-save-settings" type="button" class="py-2.5 rounded-xl bg-indigo-600 text-xs font-black">Lagre</button>
       <button id="btn-admin-test-sync" type="button" class="py-2.5 rounded-xl bg-emerald-700 text-xs font-black mt-1">Send testlinje til Google Sheets</button>
     </div>
@@ -476,26 +499,34 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v6.0';
+    const APP_VERSION = 'v7.0';
     const ADMIN_EMAIL = 'mostad91@gmail.com';
-    const KEY = 'timelogger_avvik_v6_gemini';
+    const KEY = 'timelogger_avvik_v7_gemini';
+    const PREV_KEY = 'timelogger_avvik_v6_gemini';
     const OLD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwD16f0doYOk_dn4QUsdPqLhsqr4LEJyf871rqrRz4JZDJDOBnVKLadQETIBjZP-fE/exec';
     const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbx4o7CV34B3C537wk2SXaC8lxHvf14-lfPuH_uxEAH4cyFkdDTguuEB6VMKZFGo2EHIeQ/exec';
     const DEV_CATS = ['Tegning', 'Armering', 'Støp', 'Vær', 'HMS', 'Logistikk', 'Annet'];
     const DEV_IMPACTS = ['Stans i arbeid', 'Forsinkelse', 'Ekstrajobb/tillegg', 'Ingen stans'];
     const MAX_PHOTOS = 4;
     const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
+    const MAX_AUDIO_BASE64_CHARS = 1800000;
+    const MAX_FILE_UPLOAD_BYTES = 4 * 1024 * 1024;
     const NO_DAYS = ['søndag', 'mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag'];
     const NO_MONTHS = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
 
     const defState = {
       adminPassword: '1234',
+      adminUnlocked: false,
       testRound: 'Test ' + APP_VERSION,
       projects: [],
       selectedProjectId: '',
       user: { name: '', team: '', phone: '', email: '' },
       contacts: [],
       remoteUsers: [],
+      remoteBroadcasts: [],
+      remoteDrawings: [],
+      remoteShifts: [],
+      remoteDeviations: [],
       pttUrl: '',
       syncUrl: DEFAULT_SYNC_URL,
       activeShift: null,
@@ -514,13 +545,16 @@
     let devDraftMeta = { category: DEV_CATS[0], impact: DEV_IMPACTS[2] };
     let undoFn = null, undoTimer = null, confirmFn = null, calcExpr = '0';
     let currentNbFilter = 'all';
+    let currentProjTab = 'info';
     let selectedMenuNoteId = null;
     let simpleTsMode = 'week';
     let isTestNoteMode = false;
 
     function loadState() {
       try {
-        const p = JSON.parse(localStorage.getItem(KEY) || '{}');
+        let raw = localStorage.getItem(KEY);
+        if (!raw) raw = localStorage.getItem(PREV_KEY) || '{}';
+        const p = JSON.parse(raw || '{}');
         const merged = {
           ...structuredClone(defState),
           ...p,
@@ -528,6 +562,10 @@
           projects: Array.isArray(p.projects) ? p.projects : [],
           contacts: Array.isArray(p.contacts) ? p.contacts : [],
           remoteUsers: Array.isArray(p.remoteUsers) ? p.remoteUsers : [],
+          remoteBroadcasts: Array.isArray(p.remoteBroadcasts) ? p.remoteBroadcasts : [],
+          remoteDrawings: Array.isArray(p.remoteDrawings) ? p.remoteDrawings : [],
+          remoteShifts: Array.isArray(p.remoteShifts) ? p.remoteShifts : [],
+          remoteDeviations: Array.isArray(p.remoteDeviations) ? p.remoteDeviations : [],
           history: Array.isArray(p.history) ? p.history : [],
           quickDeviations: Array.isArray(p.quickDeviations) ? p.quickDeviations : [],
           notes: Array.isArray(p.notes) ? p.notes : [],
@@ -548,11 +586,16 @@
         if (!merged.syncUrl || merged.syncUrl === OLD_SYNC_URL) {
           merged.syncUrl = DEFAULT_SYNC_URL;
         }
-        if (!merged.testRound) merged.testRound = 'Test ' + APP_VERSION;
+        merged.testRound = 'Test ' + APP_VERSION;
         return merged;
       } catch {
         return structuredClone(defState);
       }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(KEY, JSON.stringify(state)); }
+      catch { toast('Lokal lagring er full eller utilgjengelig'); }
     }
 
     function escapeHtml(str) {
@@ -571,9 +614,7 @@
     function updateAdminButtonVisibility(emailOverride) {
       const btn = document.getElementById('btn-open-admin');
       if (!btn) return;
-      const emailToCheck = (emailOverride !== undefined)
-        ? emailOverride
-        : ((state.user && state.user.email) || '');
+      const emailToCheck = (emailOverride !== undefined) ? emailOverride : ((state.user && state.user.email) || '');
       const allowed = isAdminEmail(emailToCheck) || isAdminEmail(state.user && state.user.email);
       btn.classList.toggle('hidden', !allowed);
     }
@@ -590,122 +631,6 @@
       else dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-600 shrink-0';
     }
 
-    // --- TOVEIS SYNK MOT GOOGLE APPS SCRIPT (POST + GET) ---
-    function syncToSheet(payload) {
-      const url = (state.syncUrl || '').trim();
-      if (!url) return;
-      try {
-        fetch(url, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        }).catch(() => {});
-      } catch (err) {}
-    }
-
-    function syncUserPresence(statusLabel) {
-      const u = state.user || {};
-      if (!u.name && !u.email) return;
-      const p = getActiveProject();
-      const userId = (u.email || u.name || '').trim().toLowerCase();
-      syncToSheet({
-        type: 'user_upsert',
-        userId: userId,
-        name: u.name || '',
-        phone: u.phone || '',
-        email: u.email || '',
-        projectId: p ? p.id : '',
-        projectName: p ? p.name : '',
-        teamName: u.team || '',
-        status: statusLabel || (state.activeShift ? 'På jobb' : 'Aktiv')
-      });
-    }
-
-    async function pullDirectoryFromServer(showToast = false) {
-      const url = (state.syncUrl || '').trim();
-      if (!url) return;
-      setSyncDot('loading');
-      try {
-        const sep = url.includes('?') ? '&' : '?';
-        const res = await fetch(url + sep + 'action=sync&t=' + Date.now(), {
-          method: 'GET',
-          cache: 'no-store'
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-        if (!data || !data.ok) throw new Error('Ugyldig svar');
-
-        // Slå sammen prosjekter fra server (behold evt. lokale som ikke er på server ennå)
-        if (Array.isArray(data.projects)) {
-          const byId = new Map();
-          data.projects.forEach(p => { if (p && p.id) byId.set(p.id, p); });
-          (state.projects || []).forEach(p => { if (p && p.id && !byId.has(p.id)) byId.set(p.id, p); });
-          state.projects = Array.from(byId.values());
-          if (!state.selectedProjectId && state.projects.length) {
-            state.selectedProjectId = state.projects[0].id;
-          }
-        }
-
-        // Oppdater brukere og felles kontaktliste fra server
-        if (Array.isArray(data.users)) {
-          state.remoteUsers = data.users;
-          const contactMap = new Map();
-          const addContact = c => {
-            if (!c || !c.name) return;
-            const k = (c.email || c.phone || c.name).trim().toLowerCase();
-            contactMap.set(k, {
-              name: c.name || '',
-              phone: c.phone || '',
-              email: c.email || '',
-              team: c.teamName || c.team || '',
-              projectId: c.projectId || '',
-              projectName: c.projectName || '',
-              status: c.status || ''
-            });
-          };
-          (state.contacts || []).forEach(addContact);
-          data.users.forEach(addContact);
-          if (state.user && state.user.name) addContact(state.user);
-          state.contacts = Array.from(contactMap.values());
-        }
-
-        saveState();
-        render();
-        if (!document.getElementById('modal-project').classList.contains('hidden')) renderProjectModalContent();
-        if (!document.getElementById('modal-contacts').classList.contains('hidden')) renderContactsModalContent();
-        setSyncDot('ok');
-        if (showToast) toast('Oppdatert prosjekter og brukere');
-      } catch {
-        setSyncDot('idle');
-        if (showToast) toast('Kunne ikke hente fra server nå (sjekk nett/Apps Script)');
-      }
-    }
-
-    function sendAiCleanup(rawText, id, source, audioData) {
-      if (!rawText) return;
-      const p = getActiveProject();
-      const payload = {
-        type: 'ai_cleanup',
-        id: id || ('ai-' + Date.now()),
-        source: source || 'notebook',
-        projectName: p ? p.name : 'Uten prosjekt',
-        userName: (state.user && state.user.name) ? state.user.name : 'Bruker',
-        rawText: rawText
-      };
-      if (audioData && audioData.base64) {
-        payload.audioBase64 = audioData.base64;
-        payload.audioMime = audioData.mime || 'audio/webm';
-        payload.audioDurationSec = audioData.durationSec || 0;
-      }
-      syncToSheet(payload);
-    }
-
-    function saveState() {
-      try { localStorage.setItem(KEY, JSON.stringify(state)); }
-      catch { toast('Lokal lagring er full eller utilgjengelig'); }
-    }
-
     function toast(msg) {
       const el = document.createElement('div');
       el.className = 'px-4 py-2 rounded-xl bg-slate-900 border border-slate-600 text-xs font-bold text-center shadow-lg';
@@ -716,9 +641,7 @@
 
     function openM(id) { document.getElementById(id).classList.remove('hidden'); }
     function closeM(id) {
-      if (dictation.active && id === 'modal-quick-dev' && dictation.targetId === 'input-quick-dev-text') {
-        stopDictation(false);
-      }
+      if (id === 'modal-calc') stopCalcVoice();
       document.getElementById(id).classList.add('hidden');
     }
     document.querySelectorAll('[data-close-modal]').forEach(b => b.addEventListener('click', () => closeM(b.dataset.closeModal)));
@@ -795,7 +718,450 @@
       return { net: Math.max(0, end - s.startTs - pause), pause, extra };
     }
 
-    // --- RØD TEST-MODUS FOR TESTNOTATER ---
+    // =====================================================================
+    // TOVEIS SYNK MOT GOOGLE APPS SCRIPT
+    // =====================================================================
+    function syncToSheet(payload) {
+      const url = (state.syncUrl || '').trim();
+      if (!url) return;
+      try {
+        fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        }).catch(() => {});
+      } catch {}
+    }
+
+    async function postJsonToSheet(payload) {
+      const url = (state.syncUrl || '').trim();
+      if (!url) return { ok: false, error: 'Mangler synk-URL' };
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+          redirect: 'follow'
+        });
+        if (!res.ok) return { ok: false, error: 'HTTP ' + res.status };
+        return await res.json();
+      } catch (err) {
+        return { ok: false, error: String(err) };
+      }
+    }
+
+    function syncUserPresence(statusLabel) {
+      const u = state.user || {};
+      if (!u.name && !u.email) return;
+      const p = getActiveProject();
+      const userId = (u.email || u.name || '').trim().toLowerCase();
+      syncToSheet({
+        type: 'user_upsert',
+        userId: userId,
+        name: u.name || '',
+        phone: u.phone || '',
+        email: u.email || '',
+        projectId: p ? p.id : '',
+        projectName: p ? p.name : '',
+        teamName: u.team || '',
+        status: statusLabel || (state.activeShift ? 'På jobb' : 'Aktiv')
+      });
+    }
+
+    async function pullDirectoryFromServer(showToast = false) {
+      const url = (state.syncUrl || '').trim();
+      if (!url) return;
+      setSyncDot('loading');
+      try {
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(url + sep + 'action=sync&t=' + Date.now(), { method: 'GET', cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!data || !data.ok) throw new Error('Ugyldig svar');
+
+        if (Array.isArray(data.projects)) {
+          const byId = new Map();
+          data.projects.forEach(p => { if (p && p.id) byId.set(p.id, p); });
+          (state.projects || []).forEach(p => { if (p && p.id && !byId.has(p.id)) byId.set(p.id, p); });
+          state.projects = Array.from(byId.values());
+          if (!state.selectedProjectId && state.projects.length) state.selectedProjectId = state.projects[0].id;
+        }
+
+        if (Array.isArray(data.users)) {
+          state.remoteUsers = data.users;
+          const contactMap = new Map();
+          const addC = c => {
+            if (!c || !c.name) return;
+            const k = (c.email || c.phone || c.name).trim().toLowerCase();
+            contactMap.set(k, {
+              name: c.name || '', phone: c.phone || '', email: c.email || '',
+              team: c.teamName || c.team || '', projectId: c.projectId || '',
+              projectName: c.projectName || '', status: c.status || ''
+            });
+          };
+          (state.contacts || []).forEach(addC);
+          data.users.forEach(addC);
+          if (state.user && state.user.name) addC(state.user);
+          state.contacts = Array.from(contactMap.values());
+        }
+
+        if (Array.isArray(data.broadcasts)) state.remoteBroadcasts = data.broadcasts;
+        if (Array.isArray(data.drawings)) state.remoteDrawings = data.drawings;
+        if (Array.isArray(data.recentShifts)) state.remoteShifts = data.recentShifts;
+        if (Array.isArray(data.recentDeviations)) state.remoteDeviations = data.recentDeviations;
+
+        saveState();
+        render();
+        if (!document.getElementById('modal-project').classList.contains('hidden')) renderProjectModalContent();
+        if (!document.getElementById('modal-contacts').classList.contains('hidden')) renderContactsModalContent();
+        setSyncDot('ok');
+        if (showToast) toast('Oppdatert fra server');
+      } catch {
+        setSyncDot('idle');
+        if (showToast) toast('Kunne ikke hente fra server nå');
+      }
+    }
+
+    function sendAiCleanup(rawText, id, source, audioData) {
+      if (!rawText && !(audioData && audioData.base64)) return;
+      const p = getActiveProject();
+      const payload = {
+        type: 'ai_cleanup',
+        id: id || ('ai-' + Date.now()),
+        source: source || 'notebook',
+        projectName: p ? p.name : 'Uten prosjekt',
+        userName: (state.user && state.user.name) ? state.user.name : 'Bruker',
+        rawText: rawText || ''
+      };
+      if (audioData && audioData.base64) {
+        payload.audioBase64 = audioData.base64;
+        payload.audioMime = audioData.mime || 'audio/webm';
+        payload.audioDurationSec = audioData.durationSec || 0;
+      }
+      syncToSheet(payload);
+    }
+
+    // =====================================================================
+    // PAUSE-STYRT NESTEN-LIVE LYDOPPTAK -> GEMINI (MAKS 8 SEK PER BIT)
+    // Kun ÉN mikrofontilkobling (ingen SpeechRecognition-konflikt på Android!)
+    // =====================================================================
+    const voice = {
+      active: false,
+      mode: 'gemini', // 'gemini' (notat/avvik/tillegg) | 'test' (kun SpeechRecognition)
+      stream: null,
+      audioCtx: null,
+      analyser: null,
+      monitorTimer: null,
+      masterRec: null,
+      masterChunks: [],
+      segRec: null,
+      segChunks: [],
+      segStartTs: 0,
+      hasSpeechInSeg: false,
+      silenceStartTs: 0,
+      mime: 'audio/webm',
+      startedAt: 0,
+      baseText: '',
+      chunkTexts: [],
+      chunkSeq: 0,
+      inFlightCount: 0,
+      pendingAudio: null,
+      pendingMasterPromise: null,
+      // Test-modus (kun SpeechRecognition, aldri parallell MediaRecorder)
+      testRec: null,
+      testCommitted: '',
+      testLastFinal: '',
+      testRestartTimer: null
+    };
+
+    const PAUSE_SILENCE_MS = 1100; // Klipp etter 1,1 sek pustepause
+    const MIN_SEG_MS = 1600;       // Minst 1,6 sek før pausekutt
+    const MAX_SEG_MS = 8000;       // Maks 8 sekunder per lydbit
+    const SPEECH_RMS_THRESHOLD = 0.018;
+
+    function pickAudioMime() {
+      if (typeof MediaRecorder === 'undefined') return '';
+      const list = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
+      for (const m of list) {
+        try { if (MediaRecorder.isTypeSupported(m)) return m; } catch {}
+      }
+      return '';
+    }
+
+    function blobToBase64(blob) {
+      return new Promise(resolve => {
+        try {
+          const r = new FileReader();
+          r.onloadend = () => {
+            const s = String(r.result || '');
+            const i = s.indexOf(',');
+            resolve(i >= 0 ? s.slice(i + 1) : '');
+          };
+          r.onerror = () => resolve('');
+          r.readAsDataURL(blob);
+        } catch { resolve(''); }
+      });
+    }
+
+    function updateVoiceUI() {
+      const micBtn = document.getElementById('btn-inline-mic');
+      const testBtn = document.getElementById('btn-notebook-test-voice');
+      const banner = document.getElementById('dictation-live-banner');
+      const label = document.getElementById('dictation-live-label');
+      const badge = document.getElementById('audio-rec-badge');
+
+      const geminiActive = voice.active && voice.mode === 'gemini';
+      const testActive = voice.active && voice.mode === 'test';
+      const anyActive = voice.active || voice.inFlightCount > 0;
+
+      micBtn.classList.toggle('rec-active', geminiActive);
+      micBtn.textContent = geminiActive ? '⏹️' : '🎤';
+
+      testBtn.classList.toggle('rec-active', testActive);
+      testBtn.textContent = testActive ? '⏹️ TEST' : '🎤 TEST';
+
+      banner.classList.toggle('hidden', !anyActive);
+      banner.classList.toggle('flex', anyActive);
+
+      if (testActive) {
+        label.textContent = '🔴 Tar opp TEST-notat…';
+        badge.textContent = '🧪 Test-ark';
+        badge.className = 'px-1.5 py-0.5 rounded bg-red-900/90 text-[10px] font-bold text-red-100 shrink-0';
+      } else if (geminiActive) {
+        label.textContent = voice.inFlightCount > 0
+          ? '🔴 Tar opp… (⏳ tekster bit i Gemini)'
+          : '🔴 Tar opp lyd (pausekutt maks 8s)…';
+        badge.textContent = '🎙️ Lyd + tekst';
+        badge.className = 'px-1.5 py-0.5 rounded bg-slate-900/90 text-[10px] font-bold text-emerald-300 shrink-0';
+      } else if (voice.inFlightCount > 0) {
+        label.textContent = '⏳ Fullfører siste teksting fra Gemini…';
+        badge.textContent = '✨ Vasker';
+        badge.className = 'px-1.5 py-0.5 rounded bg-slate-900/90 text-[10px] font-bold text-amber-300 shrink-0';
+      }
+    }
+
+    function rebuildTextareaFromChunks() {
+      const el = document.getElementById('notebook-textarea');
+      if (!el) return;
+      const parts = [voice.baseText, ...voice.chunkTexts.filter(Boolean)].filter(Boolean);
+      el.value = parts.join(' ').replace(/\s+/g, ' ').trim();
+    }
+
+    async function sendAudioSegmentToGemini(blob, seqIdx) {
+      if (!blob || blob.size < 1200) return;
+      voice.inFlightCount++;
+      updateVoiceUI();
+      try {
+        const b64 = await blobToBase64(blob);
+        if (!b64) return;
+        const p = getActiveProject();
+        const res = await postJsonToSheet({
+          type: 'transcribe_chunk',
+          projectName: p ? p.name : '',
+          audioBase64: b64,
+          audioMime: voice.mime || 'audio/webm'
+        });
+        if (res && res.ok && res.text) {
+          const clean = String(res.text).trim();
+          if (clean) {
+            voice.chunkTexts[seqIdx] = clean;
+            rebuildTextareaFromChunks();
+          }
+        }
+      } finally {
+        voice.inFlightCount = Math.max(0, voice.inFlightCount - 1);
+        updateVoiceUI();
+      }
+    }
+
+    function startNewSegmentRecorder() {
+      if (!voice.active || voice.mode !== 'gemini' || !voice.stream) return;
+      const opts = { audioBitsPerSecond: 24000 };
+      if (voice.mime) opts.mimeType = voice.mime;
+      try {
+        const rec = new MediaRecorder(voice.stream, opts);
+        const chunks = [];
+        const seqIdx = voice.chunkSeq++;
+        voice.segRec = rec;
+        voice.segChunks = chunks;
+        voice.segStartTs = Date.now();
+        voice.hasSpeechInSeg = false;
+        voice.silenceStartTs = 0;
+
+        rec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+        rec.onstop = () => {
+          const blob = new Blob(chunks, { type: voice.mime || 'audio/webm' });
+          if (blob.size >= 1400) {
+            sendAudioSegmentToGemini(blob, seqIdx);
+          }
+        };
+        rec.start();
+      } catch (err) {
+        stopVoiceRecording(false);
+        toast('Kunne ikke starte lydopptak');
+      }
+    }
+
+    function rotateSegmentIfNeeded() {
+      if (!voice.active || voice.mode !== 'gemini' || !voice.segRec) return;
+      const now = Date.now();
+      const elapsed = now - voice.segStartTs;
+
+      // Mål lydnivå (RMS) for å fange pustepause
+      if (voice.analyser) {
+        const buf = new Float32Array(voice.analyser.fftSize);
+        voice.analyser.getFloatTimeDomainData(buf);
+        let sumSq = 0;
+        for (let i = 0; i < buf.length; i++) sumSq += buf[i] * buf[i];
+        const rms = Math.sqrt(sumSq / buf.length);
+        if (rms >= SPEECH_RMS_THRESHOLD) {
+          voice.hasSpeechInSeg = true;
+          voice.silenceStartTs = 0;
+        } else if (voice.hasSpeechInSeg) {
+          if (!voice.silenceStartTs) voice.silenceStartTs = now;
+        }
+      }
+
+      const hitPauseCut = voice.hasSpeechInSeg && voice.silenceStartTs && (now - voice.silenceStartTs >= PAUSE_SILENCE_MS) && elapsed >= MIN_SEG_MS;
+      const hitMaxCut = elapsed >= MAX_SEG_MS;
+
+      if (hitPauseCut || hitMaxCut) {
+        const prev = voice.segRec;
+        voice.segRec = null;
+        try { if (prev.state !== 'inactive') prev.stop(); } catch {}
+        if (voice.active) startNewSegmentRecorder();
+      }
+    }
+
+    async function startGeminiVoiceRecording() {
+      if (voice.active) {
+        stopVoiceRecording(true);
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+        return toast('Lydopptak støttes ikke i denne nettleseren (krever HTTPS)');
+      }
+      setTestNoteMode(false);
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mime = pickAudioMime();
+        voice.active = true;
+        voice.mode = 'gemini';
+        voice.stream = stream;
+        voice.mime = mime || 'audio/webm';
+        voice.startedAt = Date.now();
+        voice.baseText = document.getElementById('notebook-textarea').value.trim();
+        voice.chunkTexts = [];
+        voice.chunkSeq = 0;
+        voice.pendingAudio = null;
+        voice.pendingMasterPromise = null;
+
+        // 1) Lydnivå-måler på samme mikrofon for pausekutt
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) {
+            voice.audioCtx = new AC();
+            const src = voice.audioCtx.createMediaStreamSource(stream);
+            voice.analyser = voice.audioCtx.createAnalyser();
+            voice.analyser.fftSize = 512;
+            src.connect(voice.analyser);
+          }
+        } catch { voice.audioCtx = null; voice.analyser = null; }
+
+        // 2) Master-opptaker på samme stream (lagrer hele stemmefilen ubrutt til Google Disk)
+        voice.masterChunks = [];
+        try {
+          const mOpts = { audioBitsPerSecond: 24000 };
+          if (mime) mOpts.mimeType = mime;
+          const mRec = new MediaRecorder(stream, mOpts);
+          voice.masterRec = mRec;
+          mRec.ondataavailable = e => { if (e.data && e.data.size > 0) voice.masterChunks.push(e.data); };
+          mRec.start(1000);
+        } catch { voice.masterRec = null; }
+
+        // 3) Segment-opptaker for pause-styrt klipping (maks 8s)
+        startNewSegmentRecorder();
+        clearInterval(voice.monitorTimer);
+        voice.monitorTimer = setInterval(rotateSegmentIfNeeded, 150);
+
+        updateVoiceUI();
+        toast('Tar opp lyd – tekst dukker opp ved pauser (maks 8s)');
+      } catch {
+        toast('Mikrofon blokkert – sjekk tillatelse og HTTPS');
+      }
+    }
+
+    function stopVoiceRecording(showToast = true) {
+      clearInterval(voice.monitorTimer);
+      clearTimeout(voice.testRestartTimer);
+
+      if (voice.mode === 'test') {
+        voice.active = false;
+        const tr = voice.testRec;
+        voice.testRec = null;
+        if (tr) { try { tr.onend = null; tr.onerror = null; tr.stop(); } catch {} }
+        updateVoiceUI();
+        if (showToast) toast('TEST-opptak stoppet – trykk Send');
+        return;
+      }
+
+      voice.active = false;
+      const seg = voice.segRec;
+      voice.segRec = null;
+      if (seg) { try { if (seg.state !== 'inactive') seg.stop(); } catch {} }
+
+      const mRec = voice.masterRec;
+      const stream = voice.stream;
+      const ctx = voice.audioCtx;
+      const startedAt = voice.startedAt;
+      const mime = voice.mime || 'audio/webm';
+      voice.masterRec = null;
+      voice.stream = null;
+      voice.audioCtx = null;
+      voice.analyser = null;
+
+      if (ctx) { try { ctx.close(); } catch {} }
+
+      if (mRec) {
+        voice.pendingMasterPromise = new Promise(resolve => {
+          const finish = async () => {
+            try { if (stream) stream.getTracks().forEach(t => t.stop()); } catch {}
+            if (!voice.masterChunks.length) { resolve(null); return; }
+            const blob = new Blob(voice.masterChunks, { type: mime });
+            voice.masterChunks = [];
+            const durationSec = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+            const b64 = await blobToBase64(blob);
+            if (b64 && b64.length <= MAX_AUDIO_BASE64_CHARS) {
+              voice.pendingAudio = { base64: b64, mime, durationSec };
+              resolve(voice.pendingAudio);
+            } else {
+              resolve(null);
+            }
+          };
+          try {
+            if (mRec.state !== 'inactive') { mRec.onstop = finish; mRec.stop(); }
+            else finish();
+          } catch { finish(); }
+        });
+      } else {
+        try { if (stream) stream.getTracks().forEach(t => t.stop()); } catch {}
+      }
+
+      updateVoiceUI();
+      if (showToast) toast('Opptak stoppet – velg Notat, Avvik eller Tillegg');
+    }
+
+    async function consumeCapturedAudio() {
+      if (voice.active && voice.mode === 'gemini') stopVoiceRecording(false);
+      if (voice.pendingMasterPromise) { try { await voice.pendingMasterPromise; } catch {} }
+      const data = voice.pendingAudio;
+      voice.pendingAudio = null;
+      voice.pendingMasterPromise = null;
+      return data;
+    }
+
+    // --- RØD TEST-SNAKKEKNAPP (kun tekst til Testnotater, aldri MediaRecorder) ---
     function setTestNoteMode(active) {
       isTestNoteMode = !!active;
       const card = document.getElementById('notebook-card');
@@ -813,25 +1179,88 @@
       normalRow.classList.toggle('hidden', isTestNoteMode);
       textarea.placeholder = isTestNoteMode
         ? 'Snakk eller skriv feil / endringsønske til Testnotater-arket...'
-        : 'Skriv...';
+        : 'Skriv eller trykk 🎤 for tale...';
     }
 
+    function startTestSpeechLoop() {
+      if (!voice.active || voice.mode !== 'test') return;
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { stopVoiceRecording(false); return toast('Ingen talestøtte i nettleseren'); }
+      const el = document.getElementById('notebook-textarea');
+      voice.baseText = el.value.trim();
+      voice.testCommitted = '';
+      voice.testLastFinal = '';
+
+      const rec = new SR();
+      rec.lang = 'nb-NO';
+      rec.continuous = true;
+      rec.interimResults = true;
+      voice.testRec = rec;
+
+      rec.onresult = ev => {
+        if (!voice.active || voice.mode !== 'test') return;
+        let fJoined = '', iJoined = '';
+        for (let i = 0; i < ev.results.length; i++) {
+          const piece = (ev.results[i][0] && ev.results[i][0].transcript) ? ev.results[i][0].transcript.trim() : '';
+          if (!piece) continue;
+          if (ev.results[i].isFinal) {
+            if (piece !== voice.testLastFinal) { fJoined += (fJoined ? ' ' : '') + piece; voice.testLastFinal = piece; }
+          } else {
+            iJoined += (iJoined ? ' ' : '') + piece;
+          }
+        }
+        voice.testCommitted = fJoined;
+        el.value = [voice.baseText, voice.testCommitted, iJoined].filter(Boolean).join(' ');
+      };
+      rec.onerror = ev => {
+        const err = ev && ev.error ? ev.error : '';
+        if (err === 'not-allowed' || err === 'service-not-allowed' || err === 'audio-capture') {
+          stopVoiceRecording(false);
+          toast('Mikrofon blokkert');
+        }
+      };
+      rec.onend = () => {
+        if (!voice.active || voice.mode !== 'test') return;
+        clearTimeout(voice.testRestartTimer);
+        voice.testRestartTimer = setTimeout(() => { if (voice.active && voice.mode === 'test') startTestSpeechLoop(); }, 250);
+      };
+      try { rec.start(); } catch {}
+    }
+
+    document.getElementById('btn-inline-mic').addEventListener('click', () => {
+      if (isTestNoteMode) {
+        if (voice.active && voice.mode === 'test') { stopVoiceRecording(true); return; }
+        voice.active = true; voice.mode = 'test'; updateVoiceUI(); startTestSpeechLoop();
+      } else {
+        startGeminiVoiceRecording();
+      }
+    });
+
+    document.getElementById('btn-notebook-test-voice').addEventListener('click', () => {
+      if (voice.active && voice.mode === 'test') { stopVoiceRecording(true); return; }
+      if (voice.active) stopVoiceRecording(false);
+      setTestNoteMode(true);
+      voice.active = true;
+      voice.mode = 'test';
+      updateVoiceUI();
+      toast('Lytter til TEST-notat…');
+      startTestSpeechLoop();
+    });
+
+    document.getElementById('btn-stop-dictation-banner').addEventListener('click', () => stopVoiceRecording(true));
     document.getElementById('btn-cancel-test-mode').addEventListener('click', () => {
-      if (dictation.active && dictation.targetId === 'notebook-textarea') stopDictation(false);
+      if (voice.active && voice.mode === 'test') stopVoiceRecording(false);
       setTestNoteMode(false);
-      toast('TEST-modus avsluttet');
     });
 
     document.getElementById('btn-save-test-note').addEventListener('click', () => {
-      if (dictation.active && dictation.targetId === 'notebook-textarea') stopDictation(false);
-      stopAudioCapture(true);
+      if (voice.active) stopVoiceRecording(false);
       const txt = document.getElementById('notebook-textarea').value.trim();
       if (!txt) return toast('Snakk eller skriv et testnotat først');
       const p = getActiveProject();
-      const noteId = 'tst-' + Date.now();
       syncToSheet({
         type: 'test_note',
-        id: noteId,
+        id: 'tst-' + Date.now(),
         testRound: state.testRound || ('Test ' + APP_VERSION),
         appVersion: APP_VERSION,
         projectName: p ? p.name : 'Uten prosjekt',
@@ -840,387 +1269,56 @@
       });
       document.getElementById('notebook-textarea').value = '';
       setTestNoteMode(false);
-      toast('TEST-notat sendt til eget «Testnotater»-ark');
+      toast('TEST-notat sendt til «Testnotater»');
     });
 
-    // --- SAMMENHENGENDE DIKTERING + STEMMEFIL-OPPTAK ---
-    const dictation = {
-      active: false,
-      rec: null,
-      targetId: null,
-      baseText: '',
-      committed: '',
-      restartTimer: null,
-      lastFinalChunk: ''
-    };
-
-    const audioCapture = {
-      recorder: null,
-      stream: null,
-      chunks: [],
-      startedAt: 0,
-      mime: 'audio/webm',
-      active: false,
-      pendingAudio: null,
-      pendingPromise: null
-    };
-    const MAX_AUDIO_BASE64_CHARS = 1600000;
-
-    function pickAudioMime() {
-      if (typeof MediaRecorder === 'undefined') return '';
-      const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
-      for (const m of candidates) {
-        try { if (MediaRecorder.isTypeSupported(m)) return m; } catch {}
-      }
-      return '';
-    }
-
-    async function startAudioCapture() {
-      stopAudioCapture(true);
-      audioCapture.pendingAudio = null;
-      if (isTestNoteMode) {
-        // Testnotater skal kun lagres som tekst i Testnotater-arket, ikke som treningslyd
-        updateDictationUI();
-        return;
-      }
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
-        updateDictationUI();
-        return;
-      }
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        if (!dictation.active) {
-          stream.getTracks().forEach(t => t.stop());
-          return;
-        }
-        const mime = pickAudioMime();
-        const opts = { audioBitsPerSecond: 24000 };
-        if (mime) opts.mimeType = mime;
-        const recorder = new MediaRecorder(stream, opts);
-        audioCapture.stream = stream;
-        audioCapture.recorder = recorder;
-        audioCapture.chunks = [];
-        audioCapture.startedAt = Date.now();
-        audioCapture.mime = recorder.mimeType || mime || 'audio/webm';
-        audioCapture.active = true;
-        recorder.ondataavailable = e => {
-          if (e.data && e.data.size > 0) audioCapture.chunks.push(e.data);
-        };
-        recorder.start(1000);
-        updateDictationUI();
-      } catch {
-        audioCapture.active = false;
-        updateDictationUI();
-      }
-    }
-
-    function stopAudioCapture(discard = false) {
-      const rec = audioCapture.recorder;
-      const stream = audioCapture.stream;
-      const startedAt = audioCapture.startedAt;
-      const mime = audioCapture.mime || 'audio/webm';
-      audioCapture.recorder = null;
-      audioCapture.stream = null;
-      audioCapture.active = false;
-
-      if (!rec) {
-        if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch {} }
-        if (discard) audioCapture.pendingAudio = null;
-        return Promise.resolve(discard ? null : audioCapture.pendingAudio);
-      }
-
-      const p = new Promise(resolve => {
-        const finish = () => {
-          try { if (stream) stream.getTracks().forEach(t => t.stop()); } catch {}
-          if (discard || !audioCapture.chunks.length) {
-            audioCapture.chunks = [];
-            if (discard) audioCapture.pendingAudio = null;
-            resolve(null);
-            return;
-          }
-          try {
-            const blob = new Blob(audioCapture.chunks, { type: mime });
-            audioCapture.chunks = [];
-            const durationSec = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
-            const reader = new FileReader();
-            reader.onloadend = () => {
-              const resStr = String(reader.result || '');
-              const idx = resStr.indexOf(',');
-              const b64 = idx >= 0 ? resStr.slice(idx + 1) : '';
-              if (b64 && b64.length <= MAX_AUDIO_BASE64_CHARS) {
-                audioCapture.pendingAudio = { base64: b64, mime, durationSec };
-                resolve(audioCapture.pendingAudio);
-              } else {
-                audioCapture.pendingAudio = null;
-                resolve(null);
-              }
-            };
-            reader.onerror = () => resolve(null);
-            reader.readAsDataURL(blob);
-          } catch {
-            audioCapture.chunks = [];
-            resolve(null);
-          }
-        };
-
-        try {
-          if (rec.state !== 'inactive') {
-            rec.onstop = finish;
-            rec.stop();
-          } else {
-            finish();
-          }
-        } catch {
-          finish();
-        }
-      });
-
-      audioCapture.pendingPromise = p;
-      return p;
-    }
-
-    async function consumeCapturedAudio() {
-      if (audioCapture.active) {
-        await stopAudioCapture(false);
-      } else if (audioCapture.pendingPromise) {
-        try { await audioCapture.pendingPromise; } catch {}
-      }
-      const data = audioCapture.pendingAudio;
-      audioCapture.pendingAudio = null;
-      audioCapture.pendingPromise = null;
-      return data;
-    }
-
-    function updateDictationUI() {
-      const speakBtn = document.getElementById('btn-speak');
-      const headerVoiceBtn = document.getElementById('btn-notebook-header-voice');
-      const testVoiceBtn = document.getElementById('btn-notebook-test-voice');
-      const inlineMicBtn = document.getElementById('btn-inline-mic');
-      const qdBtn = document.getElementById('btn-quick-dev-dictate');
-      const banner = document.getElementById('dictation-live-banner');
-      const badge = document.getElementById('audio-rec-badge');
-      const liveLabel = document.getElementById('dictation-live-label');
-
-      const nbActive = dictation.active && dictation.targetId === 'notebook-textarea';
-      const nbNormalActive = nbActive && !isTestNoteMode;
-      const nbTestActive = nbActive && isTestNoteMode;
-      const qdActive = dictation.active && dictation.targetId === 'input-quick-dev-text';
-
-      speakBtn.classList.toggle('rec-active', nbNormalActive);
-      speakBtn.textContent = nbNormalActive ? '⏹️ Stopp tale' : '🎤 Tale';
-
-      headerVoiceBtn.classList.toggle('rec-active', nbNormalActive);
-      headerVoiceBtn.textContent = nbNormalActive ? '⏹️ Stopp' : '🎤 Tale';
-
-      testVoiceBtn.classList.toggle('rec-active', nbTestActive);
-      testVoiceBtn.textContent = nbTestActive ? '⏹️ TEST' : '🎤 TEST';
-
-      inlineMicBtn.classList.toggle('rec-active', nbActive);
-      inlineMicBtn.textContent = nbActive ? '⏹️' : '🎤';
-
-      banner.classList.toggle('hidden', !nbActive);
-      banner.classList.toggle('flex', nbActive);
-      if (liveLabel) {
-        liveLabel.textContent = isTestNoteMode ? '🔴 Tar opp TEST-notat…' : '🔴 Tar opp sammenhengende…';
-      }
-      if (badge) {
-        if (isTestNoteMode) {
-          badge.textContent = '🧪 Test-ark';
-          badge.className = 'px-1.5 py-0.5 rounded bg-red-900/90 text-[10px] font-bold text-red-100 shrink-0';
-        } else {
-          badge.textContent = audioCapture.active ? '🎙️ Lyd + tekst' : '📝 Kun tekst';
-          badge.className = audioCapture.active
-            ? 'px-1.5 py-0.5 rounded bg-slate-900/80 text-[10px] font-bold text-emerald-300 shrink-0'
-            : 'px-1.5 py-0.5 rounded bg-slate-900/80 text-[10px] font-bold text-amber-300 shrink-0';
-        }
-      }
-
-      qdBtn.classList.toggle('rec-active', qdActive);
-      qdBtn.textContent = qdActive ? '⏹️ Stopp opptak' : '🎤 Dikter';
-    }
-
-    function stopDictation(showToast = true) {
-      clearTimeout(dictation.restartTimer);
-      dictation.active = false;
-      const rec = dictation.rec;
-      dictation.rec = null;
-      if (rec) {
-        try { rec.onend = null; rec.onerror = null; rec.stop(); } catch {}
-      }
-      stopAudioCapture(false);
-      updateDictationUI();
-      if (showToast) {
-        toast(isTestNoteMode ? 'Opptak stoppet – trykk «Send TEST-notat»' : 'Opptak stoppet – velg Notat, Avvik eller Tillegg');
-      }
-    }
-
-    function startRecognitionLoop() {
-      if (!dictation.active) return;
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        stopDictation(false);
-        return toast('Ingen talestøtte i denne nettleseren');
-      }
-      const el = document.getElementById(dictation.targetId);
-      if (!el) return stopDictation(false);
-
-      dictation.baseText = el.value.trim();
-      dictation.committed = '';
-      dictation.lastFinalChunk = '';
-
-      const rec = new SR();
-      rec.lang = 'nb-NO';
-      rec.continuous = true;
-      rec.interimResults = true;
-      dictation.rec = rec;
-
-      rec.onresult = ev => {
-        if (!dictation.active) return;
-        let finalJoined = '';
-        let interimJoined = '';
-        for (let i = 0; i < ev.results.length; i++) {
-          const piece = (ev.results[i][0] && ev.results[i][0].transcript) ? ev.results[i][0].transcript.trim() : '';
-          if (!piece) continue;
-          if (ev.results[i].isFinal) {
-            if (piece !== dictation.lastFinalChunk) {
-              finalJoined += (finalJoined ? ' ' : '') + piece;
-              dictation.lastFinalChunk = piece;
-            }
-          } else {
-            interimJoined += (interimJoined ? ' ' : '') + piece;
-          }
-        }
-        dictation.committed = finalJoined;
-        const parts = [dictation.baseText, dictation.committed, interimJoined].filter(Boolean);
-        el.value = parts.join(' ');
-      };
-
-      rec.onerror = ev => {
-        const err = ev && ev.error ? ev.error : '';
-        if (err === 'not-allowed' || err === 'service-not-allowed' || err === 'audio-capture') {
-          stopDictation(false);
-          toast('Mikrofon blokkert – sjekk tillatelse og HTTPS');
-        }
-      };
-
-      rec.onend = () => {
-        if (!dictation.active) return;
-        clearTimeout(dictation.restartTimer);
-        dictation.restartTimer = setTimeout(() => {
-          if (dictation.active) startRecognitionLoop();
-        }, 250);
-      };
-
-      try {
-        rec.start();
-      } catch {
-        clearTimeout(dictation.restartTimer);
-        dictation.restartTimer = setTimeout(() => {
-          if (dictation.active) startRecognitionLoop();
-        }, 400);
-      }
-    }
-
-    function toggleDictation(targetId) {
-      if (dictation.active) {
-        const sameTarget = dictation.targetId === targetId;
-        stopDictation(true);
-        if (sameTarget) return;
-      }
-      if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-        toast('Mikrofon krever HTTPS (åpne via GitHub Pages)');
-      }
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) return toast('Ingen talestøtte i denne nettleseren');
-      dictation.active = true;
-      dictation.targetId = targetId;
-      updateDictationUI();
-      toast(isTestNoteMode ? 'Lytter til TEST-notat – trykk Stopp når du er ferdig' : 'Lytter sammenhengende – trykk Stopp når du er ferdig');
-      startRecognitionLoop();
-      startAudioCapture();
-    }
-
-    document.getElementById('btn-stop-dictation-banner').addEventListener('click', () => stopDictation(true));
-    document.getElementById('btn-speak').addEventListener('click', () => {
-      setTestNoteMode(false);
-      document.getElementById('notebook-textarea').focus();
-      toggleDictation('notebook-textarea');
-    });
-    document.getElementById('btn-notebook-header-voice').addEventListener('click', () => {
-      setTestNoteMode(false);
-      toggleDictation('notebook-textarea');
-    });
-    document.getElementById('btn-notebook-test-voice').addEventListener('click', () => {
-      if (dictation.active && dictation.targetId === 'notebook-textarea' && isTestNoteMode) {
-        stopDictation(true);
-        return;
-      }
-      setTestNoteMode(true);
-      document.getElementById('notebook-textarea').focus();
-      toggleDictation('notebook-textarea');
-    });
-    document.getElementById('btn-inline-mic').addEventListener('click', () => toggleDictation('notebook-textarea'));
-
-    // --- HOVEDRENDERING ---
+    // =====================================================================
+    // HOVEDRENDERING
+    // =====================================================================
     function render() {
       const p = getActiveProject();
       document.getElementById('project-pill-label').textContent = p ? p.name : 'Velg prosjekt';
-      const _uName = (state.user && state.user.name) ? state.user.name : '';
-      const _uTeam = (state.user && state.user.team) ? state.user.team : '';
-      document.getElementById('user-pill-label').textContent = _uName ? (_uTeam ? `${_uName} (${_uTeam})` : _uName) : 'Lag bruker';
+      const uName = (state.user && state.user.name) ? state.user.name : '';
+      const uTeam = (state.user && state.user.team) ? state.user.team : '';
+      document.getElementById('user-pill-label').textContent = uName ? (uTeam ? `${uName} (${uTeam})` : uName) : 'Lag bruker';
       document.getElementById('draft-banner').classList.toggle('hidden', !state.draftDev);
 
       const s = state.activeShift;
       const inPause = !!(s && (s.pauses || []).some(x => !x.endTs));
-      const inExtra = !!(s && (s.extras || []).some(x => !x.endTs && !x.manualMs && !x.noteOnly));
 
       const statusEl = document.getElementById('status-text');
       const cardEl = document.getElementById('status-card');
       const btnShiftPause = document.getElementById('btn-shift-pause');
-      const btnExtra = document.getElementById('btn-extra');
       const btnEnd = document.getElementById('btn-end-shift');
 
-      btnExtra.disabled = !s || inPause;
       btnEnd.disabled = !s;
 
       if (!s) {
         statusEl.textContent = 'Ikke startet';
         statusEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase bg-white text-slate-900';
         cardEl.className = 'bg-slate-950/90 border border-slate-800 rounded-2xl px-4 py-3 flex items-center justify-between gap-3';
-        btnShiftPause.className = 'btn-press w-full min-h-[54px] rounded-xl bg-white text-slate-950 border border-slate-300 font-black text-xs leading-tight px-2 py-2 text-center';
+        btnShiftPause.className = 'btn-press w-full min-h-[54px] rounded-xl bg-white text-slate-950 border border-slate-300 font-black text-sm leading-tight px-2 py-2 text-center';
         btnShiftPause.textContent = 'Start skift';
-        btnExtra.className = 'btn-press flex-1 min-h-[58px] rounded-2xl bg-white text-slate-950 border border-slate-300 font-black text-sm px-2 py-2 disabled:opacity-40';
-        btnExtra.textContent = 'Tillegg';
       } else if (inPause) {
         statusEl.textContent = 'Pause';
-        statusEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase bg-amber-500 text-slate-950';
-        cardEl.className = 'bg-slate-950/90 border border-amber-500/70 rounded-2xl px-4 py-3 flex items-center justify-between gap-3';
-        btnShiftPause.className = 'btn-press w-full min-h-[54px] rounded-xl bg-amber-500 text-slate-950 border border-amber-300 font-black text-xs leading-tight px-2 py-2 text-center';
+        statusEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase bg-orange-500 text-slate-950';
+        cardEl.className = 'bg-slate-950/90 border border-orange-500/70 rounded-2xl px-4 py-3 flex items-center justify-between gap-3';
+        btnShiftPause.className = 'btn-press w-full min-h-[54px] rounded-xl bg-emerald-600 text-white border border-emerald-400 font-black text-sm leading-tight px-2 py-2 text-center';
         btnShiftPause.textContent = 'Fortsett skift';
-        btnExtra.className = 'btn-press flex-1 min-h-[58px] rounded-2xl bg-white text-slate-950 border border-slate-300 font-black text-sm px-2 py-2 disabled:opacity-40';
-        btnExtra.textContent = 'Tillegg';
-      } else if (inExtra) {
-        statusEl.textContent = 'Tilleggsarbeid';
-        statusEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase bg-sky-600 text-white';
-        cardEl.className = 'bg-slate-950/90 border border-sky-500/70 rounded-2xl px-4 py-3 flex items-center justify-between gap-3';
-        btnShiftPause.className = 'btn-press w-full min-h-[54px] rounded-xl bg-emerald-600 text-white border border-emerald-400 font-black text-xs leading-tight px-2 py-2 text-center';
-        btnShiftPause.textContent = 'Pause';
-        btnExtra.className = 'btn-press flex-1 min-h-[58px] rounded-2xl bg-sky-600 text-white border border-sky-400 font-black text-sm px-2 py-2';
-        btnExtra.textContent = 'Stopp tillegg';
       } else {
+        // Aktivt arbeid -> knappen er ORANSJE med teksten "Ta pause"
         statusEl.textContent = 'Aktivt arbeid';
         statusEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase bg-emerald-600 text-white';
         cardEl.className = 'bg-slate-950/90 border border-emerald-500/70 rounded-2xl px-4 py-3 flex items-center justify-between gap-3';
-        btnShiftPause.className = 'btn-press w-full min-h-[54px] rounded-xl bg-emerald-600 text-white border border-emerald-400 font-black text-xs leading-tight px-2 py-2 text-center';
-        btnShiftPause.textContent = 'Pause';
-        btnExtra.className = 'btn-press flex-1 min-h-[58px] rounded-2xl bg-white text-slate-950 border border-slate-300 font-black text-sm px-2 py-2';
-        btnExtra.textContent = 'Tillegg';
+        btnShiftPause.className = 'btn-press w-full min-h-[54px] rounded-xl bg-orange-500 text-slate-950 border border-orange-300 font-black text-sm leading-tight px-2 py-2 text-center';
+        btnShiftPause.textContent = 'Ta pause';
       }
 
       document.getElementById('notebook-count-badge').textContent = String((state.notes || []).length);
+      renderBroadcastsFront();
       renderPinnedFront();
       updateAdminButtonVisibility();
-      updateDictationUI();
+      updateVoiceUI();
     }
 
     function tick() {
@@ -1234,36 +1332,52 @@
       document.getElementById('counter-extra').textContent = fmtHM(t.extra);
     }
 
-    // --- FESTET HUSKELISTE PÅ FRAMSIDEN ---
-    function renderPinnedFront() {
-      const pinned = (state.notes || []).filter(n => n.pinned);
-      const sec = document.getElementById('pinned-section');
-      const listEl = document.getElementById('pinned-list');
-      sec.classList.toggle('hidden', pinned.length === 0);
-      sec.classList.toggle('flex', pinned.length > 0);
-      if (!pinned.length) return;
-      listEl.innerHTML = pinned.map(n => `
-        <div class="flex items-center justify-between gap-2 bg-slate-950/80 border border-amber-500/30 rounded-xl px-2.5 py-2 text-xs">
+    // --- BESKJED TIL ALLE (mellom klokka og hovedknappene) ---
+    function renderBroadcastsFront() {
+      const cur = getActiveProject();
+      const list = (state.remoteBroadcasts || []).filter(b => {
+        if (!b || !b.text) return false;
+        if (!cur) return true;
+        return !b.projectId || b.projectId === cur.id || (b.projectName && b.projectName === cur.name);
+      });
+      const sec = document.getElementById('broadcast-section');
+      sec.classList.toggle('hidden', list.length === 0);
+      sec.classList.toggle('flex', list.length > 0);
+      if (!list.length) return;
+      sec.innerHTML = list.map(b => `
+        <div class="rounded-2xl bg-indigo-950/75 border border-indigo-400/60 px-3.5 py-2.5 flex items-start justify-between gap-2 text-xs">
           <div class="min-w-0 flex-1">
-            <span class="text-[10px] font-black uppercase mr-1 ${n.kind === 'deviation' ? 'text-rose-400' : n.kind === 'extra' ? 'text-sky-400' : 'text-amber-300'}">${kindLabel(n.kind)}</span>
-            <span class="text-slate-100 break-words">${escapeHtml(n.text)}</span>
+            <div class="text-[10px] font-black uppercase text-indigo-300">📢 Beskjed til alle${b.sender ? ' · ' + escapeHtml(b.sender) : ''}</div>
+            <div class="text-white font-semibold mt-0.5 break-words">${escapeHtml(b.text)}</div>
           </div>
-          <button type="button" data-unpin="${escapeHtml(n.id)}" title="Løsne fra huskeliste" class="px-2 py-1 rounded-lg bg-slate-800 text-amber-300 text-[10px] font-bold shrink-0">Løsne</button>
+          <button type="button" data-clear-bc="${escapeHtml(b.id)}" title="Fjern beskjed" class="px-2 py-0.5 rounded bg-slate-900/80 text-indigo-200 text-[11px] font-black shrink-0">×</button>
         </div>
       `).join('');
-      listEl.querySelectorAll('[data-unpin]').forEach(btn => {
+      sec.querySelectorAll('[data-clear-bc]').forEach(btn => {
         btn.addEventListener('click', () => {
-          const item = state.notes.find(x => x.id === btn.dataset.unpin);
-          if (item) {
-            item.pinned = false;
-            saveState(); render(); renderNotebookModal();
-            toast('Fjernet fra huskeliste');
-          }
+          const id = btn.dataset.clearBc;
+          state.remoteBroadcasts = (state.remoteBroadcasts || []).filter(x => x.id !== id);
+          saveState(); render();
+          syncToSheet({ type: 'broadcast_clear', id: id });
+          toast('Beskjed fjernet');
         });
       });
     }
 
-    document.getElementById('btn-open-notebook-from-pin').addEventListener('click', () => openNotebookModal('pinned'));
+    // --- KOMPAKT FESTET NOTAT (kun innholdsrubrikk – ingen overskrift/løsne/åpne notatbok) ---
+    function renderPinnedFront() {
+      const pinned = (state.notes || []).filter(n => n.pinned);
+      const sec = document.getElementById('pinned-section');
+      sec.classList.toggle('hidden', pinned.length === 0);
+      sec.classList.toggle('flex', pinned.length > 0);
+      if (!pinned.length) return;
+      sec.innerHTML = pinned.map(n => `
+        <div class="bg-slate-950/90 border border-amber-500/45 rounded-xl px-3 py-2 text-xs text-slate-100 break-words">
+          <span class="text-[10px] font-black uppercase mr-1.5 ${n.kind === 'deviation' ? 'text-rose-400' : n.kind === 'extra' ? 'text-sky-400' : 'text-amber-300'}">${kindLabel(n.kind)}</span>
+          <span>${escapeHtml(n.text)}</span>
+        </div>
+      `).join('');
+    }
 
     function kindLabel(kind) {
       if (kind === 'deviation') return 'Avvik';
@@ -1277,16 +1391,17 @@
       return 'bg-emerald-600/20 text-emerald-300 border-emerald-500/40';
     }
 
-    // --- LAGRE FRA SKRIVEFELTET: NOTAT | AVVIK | TILLEGG ---
+    // =====================================================================
+    // LAGRE FRA NOTATBOKEN: NOTAT | AVVIK | TILLEGG
+    // =====================================================================
     async function saveFromWriteBox(kind) {
-      if (dictation.active && dictation.targetId === 'notebook-textarea') {
-        stopDictation(false);
-      }
+      const audioData = await consumeCapturedAudio();
       const txt = document.getElementById('notebook-textarea').value.trim();
-      if (!txt) {
+
+      if (!txt && !(audioData && audioData.base64)) {
         if (kind === 'deviation') return openDevForm(null);
         if (kind === 'extra' && state.activeShift) return openExtraModal(false);
-        return toast('Skriv eller dikter tekst først');
+        return toast('Skriv eller spill inn tale først');
       }
 
       const now = Date.now();
@@ -1295,44 +1410,33 @@
       const userName = (state.user && state.user.name) ? state.user.name : 'Bruker';
       const idPrefix = kind === 'deviation' ? 'qdev-' : (kind === 'extra' ? 'ext-' : 'nb-');
       const itemId = idPrefix + now;
+      const displayTxt = txt || '(Lydopptak sendt til Gemini for transkribering)';
 
       const isDev = kind === 'deviation';
-      const noteObj = {
-        id: itemId,
-        ts: now,
-        shiftId: state.activeShift ? state.activeShift.id : '',
-        kind: kind,
-        text: txt,
-        saved: isDev,
-        pinned: false,
-        reportedAsDev: isDev,
-        projectName: projName
-      };
-
-      state.notes.unshift(noteObj);
+      state.notes.unshift({
+        id: itemId, ts: now, shiftId: state.activeShift ? state.activeShift.id : '',
+        kind: kind, text: displayTxt, saved: isDev, pinned: false, reportedAsDev: isDev, projectName: projName
+      });
       document.getElementById('notebook-textarea').value = '';
 
       if (kind === 'deviation') {
-        const rec = { id: itemId, ts: now, user: userName, category: 'Avvik', desc: txt };
+        const rec = { id: itemId, ts: now, user: userName, category: 'Avvik', desc: displayTxt };
         state.quickDeviations.unshift(rec);
         if (state.activeShift) state.activeShift.deviations.push(rec);
         saveState(); render();
-        toast('Avvik lagret (rapport + tatt med i timeliste)');
-        const audioData = await consumeCapturedAudio();
+        toast('Avvik lagret + lyd sendt til Gemini & Disk');
         sendAiCleanup(txt, itemId, 'quick_dev', audioData);
       } else if (kind === 'extra') {
         if (state.activeShift) {
           state.activeShift.extras = state.activeShift.extras || [];
-          state.activeShift.extras.push({ label: txt, manualMs: 0, noteOnly: true, ts: now });
+          state.activeShift.extras.push({ label: displayTxt, manualMs: 0, noteOnly: true, ts: now });
         }
         saveState(); render();
-        toast('Tillegg lagret i notatbok');
-        const audioData = await consumeCapturedAudio();
-        sendAiCleanup('Tilleggsarbeid: ' + txt, itemId, 'extra', audioData);
+        toast('Tillegg lagret');
+        sendAiCleanup(txt ? ('Tilleggsarbeid: ' + txt) : '', itemId, 'extra', audioData);
       } else {
         saveState(); render();
-        toast('Notat lagret i notatbok');
-        const audioData = await consumeCapturedAudio();
+        toast('Notat lagret');
         sendAiCleanup(txt, itemId, 'notebook', audioData);
       }
     }
@@ -1341,31 +1445,25 @@
     document.getElementById('btn-save-as-dev').addEventListener('click', () => saveFromWriteBox('deviation'));
     document.getElementById('btn-save-as-extra').addEventListener('click', () => saveFromWriteBox('extra'));
 
-    // --- NOTATBOK-MODAL & VALGMENY ---
+    // =====================================================================
+    // NOTATBOK-MODAL & VALGMENY (⋮) INKL. «BESKJED TIL ALLE»
+    // =====================================================================
     function openNotebookModal(filter = 'all') {
       currentNbFilter = filter;
       updateNbFilterButtons();
       renderNotebookModal();
       openM('modal-notebook');
     }
-
     document.getElementById('btn-open-notebook').addEventListener('click', () => openNotebookModal('all'));
 
     function updateNbFilterButtons() {
       document.querySelectorAll('[data-nb-filter]').forEach(btn => {
         const active = btn.dataset.nbFilter === currentNbFilter;
-        btn.className = active
-          ? 'py-1.5 rounded-lg bg-indigo-600 text-white'
-          : 'py-1.5 rounded-lg bg-slate-800 text-slate-300';
+        btn.className = active ? 'py-1.5 rounded-lg bg-indigo-600 text-white' : 'py-1.5 rounded-lg bg-slate-800 text-slate-300';
       });
     }
-
     document.querySelectorAll('[data-nb-filter]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        currentNbFilter = btn.dataset.nbFilter;
-        updateNbFilterButtons();
-        renderNotebookModal();
-      });
+      btn.addEventListener('click', () => { currentNbFilter = btn.dataset.nbFilter; updateNbFilterButtons(); renderNotebookModal(); });
     });
 
     function renderNotebookModal() {
@@ -1378,25 +1476,23 @@
         if (currentNbFilter === 'extra') return n.kind === 'extra';
         return true;
       });
-
       const el = document.getElementById('notebook-overview-list');
       if (!filtered.length) {
-        el.innerHTML = '<div class="text-xs text-slate-500 text-center py-6">Ingen punkter i denne visningen ennå.</div>';
+        el.innerHTML = '<div class="text-xs text-slate-500 text-center py-6">Ingen punkter her ennå.</div>';
         return;
       }
-
       el.innerHTML = filtered.map(n => `
         <div data-note-card="${escapeHtml(n.id)}" class="no-select rounded-xl border p-2.5 text-xs flex flex-col gap-1.5 ${n.pinned ? 'bg-amber-950/30 border-amber-500/50' : 'bg-slate-950 border-slate-800'}">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="px-2 py-0.5 rounded-full text-[10px] font-black border ${kindBadgeClass(n.kind)}">${kindLabel(n.kind)}</span>
-              ${n.pinned ? '<span class="text-[10px] font-bold text-amber-300">📌 Festet</span>' : ''}
+              ${n.pinned ? '<span class="text-[10px] font-bold text-amber-300">📌</span>' : ''}
               ${n.saved ? '<span class="text-[10px] font-bold text-emerald-300">✓ Timeliste</span>' : ''}
               ${n.reportedAsDev ? '<span class="text-[10px] font-bold text-rose-300">📄 Rapport</span>' : ''}
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <span class="text-[10px] text-slate-500">${fmtLocalDate(n.ts)} ${fmtLocalTime(n.ts)}</span>
-              <button type="button" data-note-dots="${escapeHtml(n.id)}" title="Valgmeny" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-black text-sm flex items-center justify-center">⋮</button>
+              <button type="button" data-note-dots="${escapeHtml(n.id)}" class="w-7 h-7 rounded-lg bg-slate-800 text-slate-200 font-black text-sm flex items-center justify-center">⋮</button>
             </div>
           </div>
           <div class="text-slate-100 whitespace-pre-wrap break-words">${escapeHtml(n.text)}</div>
@@ -1404,22 +1500,16 @@
       `).join('');
 
       el.querySelectorAll('[data-note-dots]').forEach(btn => {
-        btn.addEventListener('click', ev => {
-          ev.stopPropagation();
-          openNoteActionMenu(btn.dataset.noteDots);
-        });
+        btn.addEventListener('click', ev => { ev.stopPropagation(); openNoteActionMenu(btn.dataset.noteDots); });
       });
-
       el.querySelectorAll('[data-note-card]').forEach(card => {
         let holdTimer = null;
         const id = card.dataset.noteCard;
         card.addEventListener('pointerdown', ev => {
           if (ev.target.closest('[data-note-dots]')) return;
-          holdTimer = setTimeout(() => { openNoteActionMenu(id); }, 550);
+          holdTimer = setTimeout(() => openNoteActionMenu(id), 550);
         });
-        ['pointerup', 'pointerleave', 'pointercancel', 'pointermove'].forEach(ev => {
-          card.addEventListener(ev, () => clearTimeout(holdTimer));
-        });
+        ['pointerup', 'pointerleave', 'pointercancel', 'pointermove'].forEach(ev => card.addEventListener(ev, () => clearTimeout(holdTimer)));
       });
     }
 
@@ -1429,74 +1519,70 @@
       selectedMenuNoteId = noteId;
       document.getElementById('note-menu-badge').textContent = kindLabel(n.kind);
       document.getElementById('note-menu-preview').textContent = n.text;
-      document.getElementById('btn-menu-pin').textContent = n.pinned
-        ? '📌 Løsne fra huskeliste på framsiden'
-        : '📌 Fest til huskeliste på framsiden';
-      document.getElementById('btn-menu-timesheet').textContent = n.saved
-        ? '📋 Fjern fra timeliste'
-        : '📋 Ta med i timeliste';
+      document.getElementById('btn-menu-pin').textContent = n.pinned ? '📌 Fjern fra framsiden' : '📌 Fest til framsiden';
+      document.getElementById('btn-menu-timesheet').textContent = n.saved ? '📋 Fjern fra timeliste' : '📋 Ta med i timeliste';
       openM('modal-note-menu');
     }
 
     document.getElementById('btn-menu-pin').addEventListener('click', () => {
-      const n = (state.notes || []).find(x => x.id === selectedMenuNoteId);
-      if (!n) return;
+      const n = (state.notes || []).find(x => x.id === selectedMenuNoteId); if (!n) return;
       n.pinned = !n.pinned;
       saveState(); closeM('modal-note-menu'); render(); renderNotebookModal();
-      toast(n.pinned ? 'Festet på framsiden (Huskeliste)' : 'Fjernet fra huskeliste');
+      toast(n.pinned ? 'Festet på framsiden' : 'Fjernet fra framsiden');
+    });
+
+    document.getElementById('btn-menu-broadcast').addEventListener('click', () => {
+      const n = (state.notes || []).find(x => x.id === selectedMenuNoteId); if (!n) return;
+      const cur = getActiveProject();
+      const bc = {
+        id: 'bc-' + Date.now(),
+        projectId: cur ? cur.id : '',
+        projectName: cur ? cur.name : (n.projectName || 'Alle prosjekter'),
+        sender: (state.user && state.user.name) ? state.user.name : 'Bruker',
+        text: n.text
+      };
+      state.remoteBroadcasts = [bc, ...(state.remoteBroadcasts || []).filter(x => x.id !== bc.id)];
+      saveState(); closeM('modal-note-menu'); closeM('modal-notebook'); render();
+      syncToSheet({ type: 'broadcast_upsert', ...bc });
+      toast('Beskjed sendt til alle på prosjektet');
     });
 
     document.getElementById('btn-menu-timesheet').addEventListener('click', () => {
-      const n = (state.notes || []).find(x => x.id === selectedMenuNoteId);
-      if (!n) return;
+      const n = (state.notes || []).find(x => x.id === selectedMenuNoteId); if (!n) return;
       n.saved = !n.saved;
       saveState(); closeM('modal-note-menu'); render(); renderNotebookModal();
-      toast(n.saved ? 'Merket for timeliste' : 'Fjernet fra timeliste');
+      toast(n.saved ? 'Tatt med i timeliste' : 'Fjernet fra timeliste');
     });
 
     document.getElementById('btn-menu-to-dev').addEventListener('click', () => {
-      const n = (state.notes || []).find(x => x.id === selectedMenuNoteId);
-      if (!n) return;
-      const now = Date.now();
-      const devId = 'devrep-' + now;
-      const p = getActiveProject();
-      const projName = n.projectName || (p ? p.name : 'Uten prosjekt');
-      const userName = (state.user && state.user.name) ? state.user.name : 'Bruker';
-
-      n.kind = 'deviation';
-      n.reportedAsDev = true;
-      n.saved = true;
-      const rec = {
-        id: devId, ts: now, category: 'Annet', impact: 'Ingen stans',
-        location: '', desc: n.text, action: '', email: '', photos: []
-      };
-      if (state.activeShift) state.activeShift.deviations.push(rec);
-      else state.quickDeviations.unshift(rec);
-
+      const n = (state.notes || []).find(x => x.id === selectedMenuNoteId); if (!n) return;
+      const now = Date.now(), devId = 'devrep-' + now, p = getActiveProject();
+      n.kind = 'deviation'; n.reportedAsDev = true; n.saved = true;
+      const rec = { id: devId, ts: now, category: 'Annet', impact: 'Ingen stans', location: '', desc: n.text, action: '', email: '', photos: [] };
+      if (state.activeShift) state.activeShift.deviations.push(rec); else state.quickDeviations.unshift(rec);
       saveState(); closeM('modal-note-menu'); render(); renderNotebookModal();
-
       syncToSheet({
         type: 'deviation', id: devId, createReport: true,
-        projectName: projName, userName: userName, category: rec.category,
-        impact: rec.impact, location: rec.location, desc: rec.desc,
-        action: rec.action, manualMinutes: 0, photoCount: 0
+        projectName: n.projectName || (p ? p.name : 'Uten prosjekt'),
+        userName: (state.user && state.user.name) ? state.user.name : 'Bruker',
+        category: rec.category, impact: rec.impact, location: '', desc: rec.desc, action: '', manualMinutes: 0, photoCount: 0
       });
-      toast('Registrert som avvik (rapport + tatt med i timeliste)');
+      toast('Registrert som avvik (rapport + timeliste)');
     });
 
     document.getElementById('btn-menu-delete').addEventListener('click', () => {
-      const idx = (state.notes || []).findIndex(x => x.id === selectedMenuNoteId);
-      if (idx === -1) return;
+      const idx = (state.notes || []).findIndex(x => x.id === selectedMenuNoteId); if (idx === -1) return;
       closeM('modal-note-menu');
-      askConfirm('Slett notat', 'Er du sikker på at du vil slette dette punktet fra notatboken?', () => {
+      askConfirm('Slett notat', 'Slette dette punktet fra notatboken?', () => {
         const removed = state.notes.splice(idx, 1)[0];
         saveState(); render(); renderNotebookModal();
-        triggerUndo('Notat slettet', () => { state.notes.splice(idx, 0, removed); });
-        toast('Notat slettet');
+        triggerUndo('Notat slettet', () => state.notes.splice(idx, 0, removed));
       });
     });
 
-    // --- NPT HOVEDKNAPP: START SKIFT / PAUSE / FORTSETT ---
+    // =====================================================================
+    // SKIFT / TA PAUSE / FORTSETT / AVSLUTT
+    // =====================================================================
     document.getElementById('btn-shift-pause').addEventListener('click', () => {
       const now = Date.now();
       if (!state.activeShift) {
@@ -1508,31 +1594,22 @@
           userName: (state.user && state.user.name) ? state.user.name : 'Bruker',
           userEmail: (state.user && state.user.email) ? state.user.email : '',
           teamName: (state.user && state.user.team) ? state.user.team : '',
-          startTs: now,
-          pauses: [], extras: [], deviations: []
+          startTs: now, pauses: [], extras: [], deviations: []
         };
-        saveState(); render(); tick();
-        syncUserPresence('På jobb');
-        toast('Skift startet');
+        saveState(); render(); tick(); syncUserPresence('På jobb'); toast('Skift startet');
         return;
       }
-
       const openPause = state.activeShift.pauses.find(x => !x.endTs);
       if (openPause) {
         openPause.endTs = now;
-        saveState(); render(); tick();
-        syncUserPresence('På jobb');
-        toast('Arbeid gjenopptatt');
+        saveState(); render(); tick(); syncUserPresence('På jobb'); toast('Skift fortsatt');
       } else {
         (state.activeShift.extras || []).forEach(e => { if (!e.endTs && !e.manualMs && !e.noteOnly) e.endTs = now; });
         state.activeShift.pauses.push({ startTs: now, endTs: null });
-        saveState(); render(); tick();
-        syncUserPresence('Pause');
-        toast('Pause startet');
+        saveState(); render(); tick(); syncUserPresence('Pause'); toast('Pause startet');
       }
     });
 
-    // --- TILLEGGSARBEID ---
     function openExtraModal(afterShift) {
       document.getElementById('input-extra-label').value = '';
       document.getElementById('extra-modal-title').textContent = afterShift ? 'Tilleggsarbeid (fra–til)' : 'Tilleggsarbeid';
@@ -1540,19 +1617,11 @@
       document.getElementById('extra-after-shift-wrap').classList.toggle('hidden', !afterShift);
       openM('modal-extra');
     }
-
-    document.getElementById('btn-extra').addEventListener('click', () => {
-      if (!state.activeShift) return toast('Start skift først');
-      const ae = state.activeShift.extras.find(x => !x.endTs && !x.manualMs && !x.noteOnly);
-      if (ae) { ae.endTs = Date.now(); saveState(); render(); toast('Tilleggsarbeid stoppet'); }
-      else openExtraModal(false);
-    });
-
     document.getElementById('btn-extra-start-live').addEventListener('click', () => {
+      if (!state.activeShift) return;
       state.activeShift.extras.push({ startTs: Date.now(), endTs: null, label: document.getElementById('input-extra-label').value.trim() || 'Tilleggsarbeid' });
-      saveState(); closeM('modal-extra'); render();
+      saveState(); closeM('modal-extra'); render(); toast('Tilleggsklokke startet');
     });
-
     document.getElementById('btn-extra-save-range').addEventListener('click', () => {
       const label = document.getElementById('input-extra-label').value.trim() || 'Tilleggsarbeid';
       const f = document.getElementById('input-extra-from').value, t = document.getElementById('input-extra-to').value;
@@ -1560,81 +1629,47 @@
       if (f && t) { const [h1, m1] = f.split(':').map(Number), [h2, m2] = t.split(':').map(Number); ms = Math.max(0, ((h2 * 60 + m2) - (h1 * 60 + m1)) * 60000); }
       const target = state.history[0];
       if (target) { target.extras = target.extras || []; target.extras.push({ label, manualMs: ms, range: `${f}–${t}` }); }
-      saveState(); closeM('modal-extra'); toast('Tilleggsarbeid lagret på avsluttet skift');
+      saveState(); closeM('modal-extra'); toast('Tillegg lagret');
     });
 
-    // --- AVSLUTT ARBEID ---
     document.getElementById('btn-end-shift').addEventListener('click', () => {
       if (state.draftDev) return toast('Ferdigstill eller forkast avvikskladden først');
-      if (dictation.active) stopDictation(false);
+      if (voice.active) stopVoiceRecording(false);
       askConfirm('Avslutt arbeid', 'Avslutte skiftet og sende timeliste?', () => {
-        const now = Date.now();
-        const s = state.activeShift;
+        const now = Date.now(), s = state.activeShift;
         s.endTs = now;
         (s.pauses || []).forEach(p => { if (!p.endTs) p.endTs = now; });
         (s.extras || []).forEach(e => { if (!e.endTs && !e.manualMs && !e.noteOnly) e.endTs = now; });
-
         const checked = state.dailyTasks.filter(t => state.dailyChecks[t]).join(', ');
         const approvedNotes = (state.notes || [])
           .filter(n => n.saved && (!n.shiftId || n.shiftId === s.id || n.ts >= s.startTs))
-          .map(n => {
-            const t = (n.text || '').trim();
-            if (!t) return '';
-            if (n.kind === 'deviation' && !/^(\[|avvik\b)/i.test(t)) return 'Avvik: ' + t;
-            return t;
-          })
-          .filter(Boolean)
-          .reverse()
-          .join(' | ');
+          .map(n => { const t = (n.text || '').trim(); return !t ? '' : ((n.kind === 'deviation' && !/^(\[|avvik\b)/i.test(t)) ? ('Avvik: ' + t) : t); })
+          .filter(Boolean).reverse().join(' | ');
         s.dailyReport = [checked, state.dailyNote, approvedNotes].filter(Boolean).join(' · ');
 
         state.history.unshift(s);
         state.activeShift = null;
         state.dailyNote = '';
         state.dailyChecks = {};
-        saveState(); render(); tick();
-        syncUserPresence('Avsluttet');
+        saveState(); render(); tick(); syncUserPresence('Avsluttet');
 
-        const _tot = totals(s);
+        const tot = totals(s);
         syncToSheet({
-          type: 'shift',
-          id: s.id,
-          date: fmtLocalDate(s.startTs),
-          projectName: s.projectName || '',
-          userName: s.userName || '',
+          type: 'shift', id: s.id, date: fmtLocalDate(s.startTs),
+          projectName: s.projectName || '', userName: s.userName || '',
           userEmail: s.userEmail || ((state.user && state.user.email) ? state.user.email : ''),
           teamName: s.teamName || ((state.user && state.user.team) ? state.user.team : ''),
-          startTime: fmtLocalTime(s.startTs),
-          endTime: fmtLocalTime(s.endTs),
-          netMs: _tot.net,
-          pauseMs: _tot.pause,
-          extraMs: _tot.extra,
-          deviationCount: (s.deviations || []).length,
-          dailyReport: s.dailyReport || ''
+          startTime: fmtLocalTime(s.startTs), endTime: fmtLocalTime(s.endTs),
+          netMs: tot.net, pauseMs: tot.pause, extraMs: tot.extra,
+          deviationCount: (s.deviations || []).length, dailyReport: s.dailyReport || ''
         });
         openExtraModal(true);
       });
     });
 
-    // --- AVVIK: 1× skjema, 2× tale/tekst, hold = dagens avvik ---
-    let devTap = null, devHold = null, devLongFired = false;
-    const devBtn = document.getElementById('btn-deviation');
-    devBtn.addEventListener('pointerdown', () => {
-      devLongFired = false;
-      devHold = setTimeout(() => { devLongFired = true; renderTodayDevs(); openM('modal-today-devs'); }, 600);
-    });
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => devBtn.addEventListener(ev, () => clearTimeout(devHold)));
-    devBtn.addEventListener('click', () => {
-      if (devLongFired) return;
-      if (devTap) {
-        clearTimeout(devTap); devTap = null;
-        document.getElementById('input-quick-dev-text').value = '';
-        openM('modal-quick-dev');
-      } else {
-        devTap = setTimeout(() => { devTap = null; openDevForm(null); }, 250);
-      }
-    });
-
+    // =====================================================================
+    // AVVIKSSKJEMA (kun galleri/foto, maks 4 bilder, try/catch)
+    // =====================================================================
     document.getElementById('btn-resume-draft').addEventListener('click', () => openDevForm(null));
 
     function renderDevChips() {
@@ -1647,12 +1682,13 @@
     function openDevForm(ref) {
       editDevRef = ref;
       const d = ref ? (ref.scope === 'shift' ? state.activeShift.deviations[ref.di] : state.history[ref.si].deviations[ref.di]) : (state.draftDev || {});
+      const curProj = getActiveProject();
       devDraftMeta = { category: d.category || DEV_CATS[0], impact: d.impact || DEV_IMPACTS[2] };
       document.getElementById('dev-modal-title').textContent = ref ? 'Rediger avvik' : 'Registrer avvik';
       document.getElementById('input-dev-location').value = d.location || '';
       document.getElementById('input-dev-desc').value = d.desc || '';
       document.getElementById('input-dev-action').value = d.action || '';
-      document.getElementById('input-dev-email').value = d.email || '';
+      document.getElementById('input-dev-email').value = d.email || (curProj && curProj.recipients ? curProj.recipients : '');
       draftPhotos = [...(d.photos || [])];
       renderDevPhotos(); renderDevChips(); openM('modal-deviation');
     }
@@ -1665,17 +1701,10 @@
     document.getElementById('input-dev-photos').addEventListener('change', e => {
       const files = Array.from(e.target.files || []);
       const remaining = Math.max(0, MAX_PHOTOS - draftPhotos.length);
-      if (!remaining) {
-        toast(`Maks ${MAX_PHOTOS} bilder per avvik`);
-        e.target.value = '';
-        return;
-      }
+      if (!remaining) { toast(`Maks ${MAX_PHOTOS} bilder per avvik`); e.target.value = ''; return; }
       files.slice(0, remaining).forEach(f => {
         try {
-          if (f.size > MAX_PHOTO_BYTES) {
-            toast('Hoppet over stort bilde (>20 MB)');
-            return;
-          }
+          if (f.size > MAX_PHOTO_BYTES) return toast('Hoppet over stort bilde (>20 MB)');
           const url = URL.createObjectURL(f);
           const img = new Image();
           img.onload = () => {
@@ -1688,31 +1717,24 @@
               draftPhotos.push(c.toDataURL('image/jpeg', 0.6));
               c.width = 0; c.height = 0;
               renderDevPhotos();
-            } catch {
-              toast('Kunne ikke komprimere bilde');
-            } finally {
-              URL.revokeObjectURL(url);
-            }
+            } catch { toast('Lite minne – prøv mindre bilde'); }
+            finally { URL.revokeObjectURL(url); }
           };
           img.onerror = () => { URL.revokeObjectURL(url); toast('Ugyldig bildefil'); };
           img.src = url;
-        } catch {
-          toast('Feil ved lesing av bilde');
-        }
+        } catch { toast('Feil ved bildeinnlasting'); }
       });
       e.target.value = '';
     });
 
     document.getElementById('btn-close-dev-draft').addEventListener('click', () => {
-      const desc = document.getElementById('input-dev-desc').value.trim();
-      const loc = document.getElementById('input-dev-location').value.trim();
+      const desc = document.getElementById('input-dev-desc').value.trim(), loc = document.getElementById('input-dev-location').value.trim();
       if (!editDevRef && (desc || loc || draftPhotos.length)) {
         state.draftDev = { category: devDraftMeta.category, impact: devDraftMeta.impact, location: loc, desc, action: document.getElementById('input-dev-action').value.trim(), photos: [...draftPhotos] };
         saveState();
       }
       closeM('modal-deviation'); render();
     });
-
     bindHold(document.getElementById('btn-discard-draft'), 2000, () => {
       state.draftDev = null; draftPhotos = []; saveState(); closeM('modal-deviation'); render(); toast('Kladd forkastet');
     });
@@ -1720,76 +1742,192 @@
     function saveDeviation(sendMail) {
       const desc = document.getElementById('input-dev-desc').value.trim();
       if (!desc) return toast('Skriv beskrivelse');
-      const now = Date.now();
-      const existing = editDevRef
-        ? (editDevRef.scope === 'shift' ? state.activeShift.deviations[editDevRef.di] : state.history[editDevRef.si].deviations[editDevRef.di])
-        : null;
-      const devId = (existing && existing.id) ? existing.id : ('dev-' + now);
-      const loc = document.getElementById('input-dev-location').value.trim();
+      const now = Date.now(), devId = 'dev-' + now, loc = document.getElementById('input-dev-location').value.trim();
       const rec = {
         id: devId, ts: now, category: devDraftMeta.category, impact: devDraftMeta.impact,
         location: loc, desc, action: document.getElementById('input-dev-action').value.trim(),
         email: document.getElementById('input-dev-email').value.trim(), photos: [...draftPhotos]
       };
-      if (editDevRef) {
-        if (editDevRef.scope === 'shift') state.activeShift.deviations[editDevRef.di] = rec;
-        else state.history[editDevRef.si].deviations[editDevRef.di] = rec;
-      } else {
-        if (state.activeShift) state.activeShift.deviations.push(rec);
-        else state.quickDeviations.unshift(rec);
-        const p = getActiveProject();
-        state.notes.unshift({
-          id: devId, ts: now, shiftId: state.activeShift ? state.activeShift.id : '',
-          kind: 'deviation', text: `[${rec.category}${loc ? ' · ' + loc : ''}] ${desc}`,
-          saved: true, pinned: false, reportedAsDev: true, projectName: p ? p.name : 'Uten prosjekt'
-        });
-      }
+      if (state.activeShift) state.activeShift.deviations.push(rec); else state.quickDeviations.unshift(rec);
+      const p = getActiveProject();
+      state.notes.unshift({
+        id: devId, ts: now, shiftId: state.activeShift ? state.activeShift.id : '',
+        kind: 'deviation', text: `[${rec.category}${loc ? ' · ' + loc : ''}] ${desc}`,
+        saved: true, pinned: false, reportedAsDev: true, projectName: p ? p.name : 'Uten prosjekt'
+      });
       state.draftDev = null; saveState(); closeM('modal-deviation'); render(); toast('Avvik lagret');
-
-      const _p = getActiveProject();
       syncToSheet({
         type: 'deviation', id: devId, createReport: true,
-        projectName: _p ? _p.name : 'Uten prosjekt',
-        userName: (state.user && state.user.name) ? state.user.name : 'Bruker',
-        category: rec.category, impact: rec.impact, location: rec.location,
-        desc: rec.desc, action: rec.action, manualMinutes: 0, photoCount: rec.photos.length
+        projectName: p ? p.name : 'Uten prosjekt', userName: (state.user && state.user.name) ? state.user.name : 'Bruker',
+        category: rec.category, impact: rec.impact, location: rec.location, desc: rec.desc, action: rec.action,
+        manualMinutes: 0, photoCount: rec.photos.length
       });
       if (sendMail && rec.email) window.location.href = `mailto:${encodeURIComponent(rec.email)}?subject=${encodeURIComponent('Avvik: ' + rec.category)}&body=${encodeURIComponent(rec.desc)}`;
     }
     document.getElementById('btn-save-deviation').addEventListener('click', () => saveDeviation(false));
     document.getElementById('btn-save-send-deviation').addEventListener('click', () => saveDeviation(true));
 
-    document.getElementById('btn-quick-dev-dictate').addEventListener('click', () => {
-      setTestNoteMode(false);
-      toggleDictation('input-quick-dev-text');
-    });
-    document.getElementById('btn-save-quick-dev').addEventListener('click', async () => {
-      if (dictation.active && dictation.targetId === 'input-quick-dev-text') stopDictation(false);
-      const txt = document.getElementById('input-quick-dev-text').value.trim(); if (!txt) return;
-      const ts = Date.now();
-      const qId = 'qdev-' + ts;
-      const p = getActiveProject();
-      const rec = { id: qId, ts, user: (state.user && state.user.name) ? state.user.name : 'Bruker', desc: txt };
-      state.quickDeviations.unshift(rec);
-      if (state.activeShift) state.activeShift.deviations.push(rec);
-      state.notes.unshift({
-        id: qId, ts, shiftId: state.activeShift ? state.activeShift.id : '',
-        kind: 'deviation', text: txt, saved: true, pinned: false, reportedAsDev: false,
-        projectName: p ? p.name : 'Uten prosjekt'
-      });
-      saveState(); closeM('modal-quick-dev'); render(); toast('Hurtigavvik lagret (sendes til AI & bibliotek)');
-      const audioData = await consumeCapturedAudio();
-      sendAiCleanup(txt, qId, 'quick_dev', audioData);
-    });
+    // =====================================================================
+    // STEMMESTYRT KALKULATOR (auto-mikrofon ved åpning, leser svar høyt, lagrer ingenting)
+    // =====================================================================
+    let calcRec = null;
+    let calcListening = false;
 
-    function renderTodayDevs() {
-      const devs = [...((state.activeShift && state.activeShift.deviations) || []), ...state.quickDeviations];
-      document.getElementById('today-devs-list').innerHTML = devs.length
-        ? devs.map(d => `<div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs"><b>${escapeHtml(d.category || 'Hurtigavvik')}</b> · ${escapeHtml(d.desc)}</div>`).join('')
-        : '<div class="text-xs text-slate-500">Ingen avvik registrert i dag.</div>';
+    function parseNorwegianMath(spoken) {
+      let s = String(spoken || '').toLowerCase().trim();
+      const wordNums = {
+        'null': '0', 'en': '1', 'ett': '1', 'ei': '1', 'to': '2', 'tre': '3', 'fire': '4', 'fem': '5',
+        'seks': '6', 'sju': '7', 'syv': '7', 'åtte': '8', 'ni': '9', 'ti': '10',
+        'elleve': '11', 'tolv': '12', 'tretten': '13', 'fjorten': '14', 'femten': '15',
+        'seksten': '16', 'sytten': '17', 'atten': '18', 'nitten': '19', 'tjue': '20',
+        'tretti': '30', 'førti': '40', 'femti': '50', 'seksti': '60', 'sytti': '70', 'åtti': '80', 'nitti': '90', 'hundre': '100'
+      };
+      s = s.replace(/\bprosent av\b/g, ' * 0.01 * ')
+           .replace(/\bdelt på\b/g, ' / ')
+           .replace(/\bdividert med\b/g, ' / ')
+           .replace(/\bganger\b/g, ' * ')
+           .replace(/\bmultiplisert med\b/g, ' * ')
+           .replace(/\bpluss\b/g, ' + ')
+           .replace(/\bminus\b/g, ' - ')
+           .replace(/\bkomma\b/g, '.')
+           .replace(/,/g, '.')
+           .replace(/×/g, '*')
+           .replace(/÷/g, '/')
+           .replace(/−/g, '-');
+      // Erstatt x mellom tall med *
+      s = s.replace(/(\d)\s*x\s*(\d)/g, '$1 * $2');
+      // Bytt ord-tall
+      s = s.replace(/\b[a-zæøå]+\b/g, w => (wordNums[w] !== undefined ? wordNums[w] : ' '));
+      // Behold KUN tall, desimalpunkt, parenteser og regneoperatorer
+      const expr = s.replace(/[^0-9+\-*/().%\s]/g, '').replace(/\s+/g, ' ').trim();
+      return expr;
     }
 
-    // --- BRUKER, ENKEL TIMELISTE (UKE / MÅNED) & SEND PÅ E-POST ---
+    function speakCalcAnswer(answerText) {
+      try {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(answerText);
+        u.lang = 'nb-NO';
+        u.rate = 1.0;
+        window.speechSynthesis.speak(u);
+      } catch {}
+    }
+
+    function stopCalcVoice() {
+      calcListening = false;
+      if (calcRec) { try { calcRec.onend = null; calcRec.stop(); } catch {} calcRec = null; }
+      const btn = document.getElementById('btn-calc-voice');
+      const st = document.getElementById('calc-voice-status');
+      if (btn) btn.classList.remove('rec-active');
+      if (st) st.textContent = 'Snakk nytt regnestykke';
+    }
+
+    function startCalcVoice() {
+      stopCalcVoice();
+      if (voice.active) stopVoiceRecording(false);
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        document.getElementById('calc-voice-status').textContent = 'Kun tastatur støttet her';
+        return;
+      }
+      const btn = document.getElementById('btn-calc-voice');
+      const st = document.getElementById('calc-voice-status');
+      const rec = new SR();
+      rec.lang = 'nb-NO';
+      rec.continuous = false;
+      rec.interimResults = false;
+      calcRec = rec;
+      calcListening = true;
+      btn.classList.add('rec-active');
+      st.textContent = '🔴 Lytter etter regnestykke…';
+
+      rec.onresult = ev => {
+        const spoken = (ev.results[0] && ev.results[0][0]) ? ev.results[0][0].transcript : '';
+        const expr = parseNorwegianMath(spoken);
+        if (!expr || !/\d/.test(expr)) {
+          document.getElementById('calc-spoken-expr').textContent = 'Fant ingen tall';
+          return;
+        }
+        try {
+          const val = Function('"use strict";return (' + expr.replace(/%/g, '/100') + ')')();
+          if (typeof val === 'number' && isFinite(val)) {
+            const rounded = Number(val.toFixed(4));
+            calcExpr = String(rounded);
+            const pretty = String(rounded).replace('.', ',');
+            document.getElementById('calc-spoken-expr').textContent = expr.replace(/\*/g, '×').replace(/\//g, '÷') + ' =';
+            document.getElementById('calc-display').value = pretty;
+            speakCalcAnswer('Svaret er ' + pretty);
+          } else {
+            document.getElementById('calc-display').value = 'Feil';
+          }
+        } catch {
+          document.getElementById('calc-spoken-expr').textContent = expr;
+          document.getElementById('calc-display').value = 'Feil';
+        }
+      };
+      rec.onerror = () => stopCalcVoice();
+      rec.onend = () => stopCalcVoice();
+      try { rec.start(); } catch { stopCalcVoice(); }
+    }
+
+    document.getElementById('btn-open-calc').addEventListener('click', () => {
+      document.getElementById('calc-spoken-expr').textContent = '';
+      openM('modal-calc');
+      startCalcVoice();
+    });
+    document.getElementById('btn-calc-voice').addEventListener('click', () => {
+      if (calcListening) stopCalcVoice(); else startCalcVoice();
+    });
+
+    document.querySelectorAll('[data-calc]').forEach(b => b.addEventListener('click', () => {
+      const v = b.dataset.calc;
+      if (v === 'C') { calcExpr = '0'; document.getElementById('calc-spoken-expr').textContent = ''; }
+      else if (v === 'BS') calcExpr = calcExpr.length > 1 ? calcExpr.slice(0, -1) : '0';
+      else if (v === '=') {
+        try {
+          const val = Function('"use strict";return (' + calcExpr.replace(/%/g, '/100') + ')')();
+          const rounded = Number(Number(val).toFixed(4));
+          calcExpr = String(rounded);
+          speakCalcAnswer('Svaret er ' + calcExpr.replace('.', ','));
+        } catch { calcExpr = 'Feil'; }
+      } else {
+        calcExpr = (calcExpr === '0' || calcExpr === 'Feil') ? v : calcExpr + v;
+      }
+      document.getElementById('calc-display').value = calcExpr.replace('.', ',');
+    }));
+
+    // =====================================================================
+    // STRIPPET BRUKERPROFIL & DEDIKERT ENKEL TIMELISTE-MODAL
+    // =====================================================================
+    document.getElementById('btn-user-pill').addEventListener('click', () => {
+      document.getElementById('input-user-name').value = (state.user && state.user.name) || '';
+      document.getElementById('input-user-phone').value = (state.user && state.user.phone) || '';
+      document.getElementById('input-user-email').value = (state.user && state.user.email) || '';
+      updateAdminButtonVisibility(document.getElementById('input-user-email').value);
+      openM('modal-user');
+    });
+
+    document.getElementById('input-user-email').addEventListener('input', e => updateAdminButtonVisibility(e.target.value));
+
+    document.getElementById('btn-save-user').addEventListener('click', () => {
+      const name = document.getElementById('input-user-name').value.trim();
+      if (!name) return toast('Skriv inn navn');
+      const u = {
+        name,
+        team: (state.user && state.user.team) ? state.user.team : '',
+        phone: document.getElementById('input-user-phone').value.trim(),
+        email: document.getElementById('input-user-email').value.trim()
+      };
+      state.user = u;
+      if (!state.contacts.some(c => c.name === u.name && c.phone === u.phone)) state.contacts.unshift(u);
+      saveState(); render();
+      syncUserPresence(state.activeShift ? 'På jobb' : 'Aktiv');
+      closeM('modal-user');
+      toast('Bruker lagret');
+      setTimeout(() => pullDirectoryFromServer(false), 1200);
+    });
+
     function getIsoWeekRange(refDate = new Date()) {
       const d = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
       const day = (d.getDay() + 6) % 7;
@@ -1812,66 +1950,54 @@
       const range = mode === 'month' ? getMonthRange() : getIsoWeekRange();
       const myName = ((state.user && state.user.name) || '').trim().toLowerCase();
       const filtered = (state.history || [])
-        .filter(h => {
-          if (h.startTs < range.startTs || h.startTs >= range.endTs) return false;
-          if (myName && h.userName && h.userName.trim().toLowerCase() !== myName) return false;
-          return true;
-        })
+        .filter(h => h.startTs >= range.startTs && h.startTs < range.endTs && (!myName || !h.userName || h.userName.trim().toLowerCase() === myName))
         .sort((a, b) => a.startTs - b.startTs);
-
       let sumHours = 0;
       const rows = filtered.map(h => {
         const t = totals(h);
         const pauseH = Number((t.pause / 3600000).toFixed(2));
         const netH = Number((t.net / 3600000).toFixed(2));
         sumHours += netH;
-        const d = new Date(h.startTs);
-        const wd = NO_DAYS[d.getDay()];
+        const wd = NO_DAYS[new Date(h.startTs).getDay()];
         return {
-          dato: fmtLocalDate(h.startTs),
-          ukedag: wd.charAt(0).toUpperCase() + wd.slice(1),
-          prosjekt: h.projectName || '',
-          start: fmtLocalTime(h.startTs),
-          slutt: h.endTs ? fmtLocalTime(h.endTs) : '',
-          pauseH,
-          netH
+          dato: fmtLocalDate(h.startTs), ukedag: wd.charAt(0).toUpperCase() + wd.slice(1),
+          prosjekt: h.projectName || '', start: fmtLocalTime(h.startTs),
+          slutt: h.endTs ? fmtLocalTime(h.endTs) : '', pauseH, netH
         };
       });
       return { range, rows, sumHours: Number(sumHours.toFixed(2)) };
     }
 
     function renderSimpleTimesheet() {
-      const btnW = document.getElementById('btn-ts-week');
-      const btnM = document.getElementById('btn-ts-month');
-      btnW.className = simpleTsMode === 'week'
-        ? 'px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-black'
-        : 'px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-black';
-      btnM.className = simpleTsMode === 'month'
-        ? 'px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-black'
-        : 'px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-black';
+      document.getElementById('btn-ts-week').className = simpleTsMode === 'week'
+        ? 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-black'
+        : 'px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-black';
+      document.getElementById('btn-ts-month').className = simpleTsMode === 'month'
+        ? 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-black'
+        : 'px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-black';
 
       const { range, rows, sumHours } = getSimpleTimesheetRows(simpleTsMode);
       const uName = (state.user && state.user.name) || 'Ikke angitt';
       const uTeam = (state.user && state.user.team) ? state.user.team : 'Uavhengig';
       const el = document.getElementById('user-simple-timesheet');
 
-      const header = `<div class="flex justify-between items-center pb-1.5 mb-1.5 border-b border-slate-800">
+      const header = `<div class="flex justify-between items-center pb-2 mb-2 border-b border-slate-800">
         <div><b class="text-white">${escapeHtml(uName)}</b> <span class="text-slate-400">· ${escapeHtml(uTeam)}</span></div>
         <span class="text-emerald-300 font-black">${escapeHtml(range.label)}</span>
       </div>`;
 
       if (!rows.length) {
-        el.innerHTML = header + '<div class="text-slate-500 py-2 text-center">Ingen skift registrert i denne perioden ennå.</div>';
+        el.innerHTML = header + '<div class="text-slate-500 py-4 text-center">Ingen skift registrert i denne perioden ennå.</div>';
         return;
       }
 
       const tableRows = rows.map(r => `
         <tr class="border-b border-slate-900">
-          <td class="py-1 pr-1.5 font-mono text-slate-300">${r.dato.slice(5)}</td>
-          <td class="py-1 pr-1.5 truncate max-w-[95px]">${escapeHtml(r.prosjekt)}</td>
-          <td class="py-1 pr-1.5 font-mono text-slate-300">${r.start}–${r.slutt}</td>
-          <td class="py-1 pr-1.5 text-right font-mono text-slate-400">${r.pauseH.toFixed(2).replace('.', ',')}</td>
-          <td class="py-1 text-right font-mono font-bold text-emerald-300">${r.netH.toFixed(2).replace('.', ',')}</td>
+          <td class="py-1.5 pr-1.5 font-mono text-slate-300">${r.dato.slice(5)}</td>
+          <td class="py-1.5 pr-1.5 truncate max-w-[100px]">${escapeHtml(r.prosjekt)}</td>
+          <td class="py-1.5 pr-1.5 font-mono text-slate-300">${r.start}–${r.slutt}</td>
+          <td class="py-1.5 pr-1.5 text-right font-mono text-slate-400">${r.pauseH.toFixed(2).replace('.', ',')}</td>
+          <td class="py-1.5 text-right font-mono font-bold text-emerald-300">${r.netH.toFixed(2).replace('.', ',')}</td>
         </tr>`).join('');
 
       el.innerHTML = header + `
@@ -1881,209 +2007,70 @@
           </tr></thead>
           <tbody>${tableRows}</tbody>
           <tfoot><tr class="text-xs font-black text-white">
-            <td colspan="4" class="pt-1.5">Sum (${rows.length} skift)</td>
-            <td class="pt-1.5 text-right font-mono text-emerald-300">${sumHours.toFixed(2).replace('.', ',')} t</td>
+            <td colspan="4" class="pt-2">Sum (${rows.length} skift)</td>
+            <td class="pt-2 text-right font-mono text-emerald-300">${sumHours.toFixed(2).replace('.', ',')} t</td>
           </tr></tfoot>
         </table>`;
     }
 
+    document.getElementById('btn-open-simple-timesheet').addEventListener('click', () => {
+      renderSimpleTimesheet();
+      openM('modal-simple-timesheet');
+    });
     document.getElementById('btn-ts-week').addEventListener('click', () => { simpleTsMode = 'week'; renderSimpleTimesheet(); });
     document.getElementById('btn-ts-month').addEventListener('click', () => { simpleTsMode = 'month'; renderSimpleTimesheet(); });
 
     document.getElementById('btn-email-simple-ts').addEventListener('click', () => {
-      const email = (state.user && state.user.email || document.getElementById('input-user-email').value || '').trim();
-      if (!email) return toast('Legg inn e-postadresse i brukerprofilen først');
+      const email = ((state.user && state.user.email) || document.getElementById('input-user-email').value || '').trim();
+      if (!email) return toast('Legg inn e-post i brukerprofilen først');
       const { range, rows, sumHours } = getSimpleTimesheetRows(simpleTsMode);
       syncToSheet({
-        type: 'email_timesheet',
-        mode: simpleTsMode,
-        periodLabel: range.label,
-        userName: (state.user && state.user.name) || 'Bruker',
-        userEmail: email,
+        type: 'email_timesheet', mode: simpleTsMode, periodLabel: range.label,
+        userName: (state.user && state.user.name) || 'Bruker', userEmail: email,
         teamName: (state.user && state.user.team) ? state.user.team : 'Uavhengig',
-        rows: rows,
-        sumHours: sumHours
+        rows, sumHours
       });
-      toast(`Enkel timeliste (${range.label}) sendes til ${email}`);
+      toast(`Enkel timeliste (${range.label}) sendt til ${email}`);
     });
 
     document.getElementById('btn-export-simple-ts').addEventListener('click', () => {
       const { range, rows, sumHours } = getSimpleTimesheetRows(simpleTsMode);
       const uName = (state.user && state.user.name) || 'Bruker';
       const uTeam = (state.user && state.user.team) ? state.user.team : 'Uavhengig';
-      const lines = [
-        `Timeliste;${uName};${uTeam};${range.label}`,
-        'Dato;Ukedag;Prosjekt;Start;Slutt;Pause (t);Timer'
-      ];
-      rows.forEach(r => {
-        lines.push(`${r.dato};${r.ukedag};${r.prosjekt.replace(/;/g, ',')};${r.start};${r.slutt};${r.pauseH.toFixed(2).replace('.', ',')};${r.netH.toFixed(2).replace('.', ',')}`);
-      });
+      const lines = [`Timeliste;${uName};${uTeam};${range.label}`, 'Dato;Ukedag;Prosjekt;Start;Slutt;Pause (t);Timer'];
+      rows.forEach(r => lines.push(`${r.dato};${r.ukedag};${r.prosjekt.replace(/;/g, ',')};${r.start};${r.slutt};${r.pauseH.toFixed(2).replace('.', ',')};${r.netH.toFixed(2).replace('.', ',')}`));
       lines.push(`SUM;;;;;;${sumHours.toFixed(2).replace('.', ',')}`);
-      const safeName = uName.replace(/[^a-zA-Z0-9æøåÆØÅ_-]+/g, '_');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' }));
-      a.download = `Timeliste_${safeName}_${simpleTsMode}.csv`;
+      a.download = `Timeliste_${uName.replace(/[^a-zA-Z0-9æøåÆØÅ_-]+/g, '_')}_${simpleTsMode}.csv`;
       a.click();
     });
 
-    document.getElementById('btn-user-pill').addEventListener('click', () => {
-      document.getElementById('input-user-name').value = (state.user && state.user.name) || '';
-      document.getElementById('input-user-phone').value = (state.user && state.user.phone) || '';
-      document.getElementById('input-user-email').value = (state.user && state.user.email) || '';
-      updateAdminButtonVisibility(document.getElementById('input-user-email').value);
-      const ps = document.getElementById('hist-project');
-      ps.innerHTML = '<option value="ALL">Alle prosjekter</option>' + state.projects.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
-      renderSimpleTimesheet();
-      renderUserHistory(); openM('modal-user');
-    });
-
-    // Vis Admin-knappen mens Mostad91@gmail.com skrives inn også ved "opprett ny bruker"
-    document.getElementById('input-user-email').addEventListener('input', e => {
-      updateAdminButtonVisibility(e.target.value);
-    });
-
-    document.getElementById('btn-save-user').addEventListener('click', () => {
-      const name = document.getElementById('input-user-name').value.trim();
-      if (!name) return toast('Skriv inn navn');
-      const u = {
-        name,
-        team: (state.user && state.user.team) ? state.user.team : '',
-        phone: document.getElementById('input-user-phone').value.trim(),
-        email: document.getElementById('input-user-email').value.trim()
-      };
-      state.user = u;
-      if (!state.contacts.some(c => c.name === u.name && c.phone === u.phone)) state.contacts.unshift(u);
-      saveState(); render(); renderSimpleTimesheet();
-      syncUserPresence(state.activeShift ? 'På jobb' : 'Aktiv');
-      closeM('modal-user');
-      toast('Bruker lagret & synkronisert til kontaktliste');
-      setTimeout(() => pullDirectoryFromServer(false), 1200);
-    });
-
-    function renderUserHistory() {
-      const period = document.getElementById('hist-period').value;
-      const proj = document.getElementById('hist-project').value;
-      const now = Date.now();
-      const rows = state.history.map((h, si) => ({ h, si })).filter(({ h }) => {
-        if (proj && proj !== 'ALL' && h.projectId !== proj) return false;
-        const diff = now - h.startTs;
-        if (period === 'day') return diff < 86400000;
-        if (period === 'week') return diff < 7 * 86400000;
-        if (period === 'month') return diff < 30 * 86400000;
-        return true;
+    // =====================================================================
+    // STRUKTURERT PROSJEKT-MODAL (Info/Filer, Brukere & Team Up, Timelister, Avvik)
+    // =====================================================================
+    function switchProjectTab(tab) {
+      currentProjTab = tab;
+      document.querySelectorAll('[data-proj-tab]').forEach(btn => {
+        const active = btn.dataset.projTab === tab;
+        btn.className = active ? 'py-1.5 rounded-lg bg-amber-500 text-slate-950' : 'py-1.5 rounded-lg bg-slate-800 text-slate-300';
       });
-      const el = document.getElementById('user-history-list');
-      el.innerHTML = rows.length ? rows.map(({ h, si }) => {
-        const t = totals(h);
-        return `<div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs flex flex-col gap-1.5">
-          <div class="flex justify-between items-center gap-2">
-            <div class="font-bold truncate">${escapeHtml(h.projectName)} · Netto ${fmtHM(t.net)}</div>
-            <button type="button" data-del-hist="${si}" class="hold-btn px-2.5 py-1 rounded bg-rose-950/70 border border-rose-500/40 text-rose-300 text-[10px] font-bold shrink-0"><span class="hold-fill"></span><span class="hold-label">Slett</span></button>
-          </div>
-          ${h.dailyReport ? `<div class="text-emerald-300">Rapport: ${escapeHtml(h.dailyReport)}</div>` : ''}
-          ${(h.deviations || []).map((d, di) => `<div class="flex justify-between items-center gap-2 text-rose-200"><span class="truncate">• ${escapeHtml(d.desc)}</span><button data-eh="${si}:${di}" class="px-2 py-0.5 rounded bg-slate-800 text-sky-300 text-[10px] shrink-0">Rediger</button></div>`).join('')}
-        </div>`;
-      }).join('') : '<div class="text-xs text-slate-500">Ingen historikk i valgt filter.</div>';
-
-      el.querySelectorAll('[data-eh]').forEach(b => b.addEventListener('click', () => {
-        const [si, di] = b.dataset.eh.split(':').map(Number);
-        closeM('modal-user'); openDevForm({ scope: 'history', si, di });
-      }));
-      el.querySelectorAll('[data-del-hist]').forEach(b => {
-        const si = Number(b.dataset.delHist);
-        bindHold(b, 3000, () => {
-          const removed = state.history.splice(si, 1)[0];
-          saveState(); renderUserHistory();
-          triggerUndo('Skift slettet', () => { state.history.splice(si, 0, removed); });
-          toast('Skift slettet');
-        });
+      ['info', 'users', 'timesheets', 'deviations'].forEach(t => {
+        const el = document.getElementById('proj-tab-' + t);
+        el.classList.toggle('hidden', t !== tab);
+        el.classList.toggle('flex', t === tab);
       });
     }
-    document.getElementById('hist-period').addEventListener('change', renderUserHistory);
-    document.getElementById('hist-project').addEventListener('change', renderUserHistory);
+    document.querySelectorAll('[data-proj-tab]').forEach(btn => btn.addEventListener('click', () => switchProjectTab(btn.dataset.projTab)));
 
-    document.getElementById('btn-export-day-file').addEventListener('click', () => {
-      const lines = ['Type;Bruker;Tekst'];
-      state.quickDeviations.forEach(d => lines.push(`Hurtigavvik;${d.user || ''};${(d.desc || '').replace(/;/g, ',')}`));
-      state.history.forEach(h => (h.deviations || []).forEach(d => lines.push(`Avvik;${h.userName || ''};${(d.desc || '').replace(/;/g, ',')}`)));
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' }));
-      a.download = 'dagens-samlefil.csv'; a.click();
-    });
-
-    // --- KONTAKTLISTE (TELEFON – SYNKET PÅ TVERS AV BRUKERE) ---
-    function renderContactsModalContent() {
-      const list = state.contacts || [];
-      document.getElementById('contacts-list').innerHTML = list.length
-        ? list.map(c => `
-          <div class="flex justify-between items-center bg-slate-950 border border-slate-800 p-2.5 rounded-xl gap-2">
-            <div class="min-w-0">
-              <div class="font-bold truncate">${escapeHtml(c.name || 'Bruker')} ${c.team ? `<span class="text-sky-300 font-normal">(${escapeHtml(c.team)})</span>` : '<span class="text-slate-500 font-normal">(Uavhengig)</span>'}</div>
-              <div class="text-slate-400 truncate">${escapeHtml(c.phone || '')} ${c.email ? '· ' + escapeHtml(c.email) : ''}</div>
-              ${c.projectName ? `<div class="text-[10px] text-amber-300/80 truncate">Prosjekt: ${escapeHtml(c.projectName)}</div>` : ''}
-            </div>
-            ${c.phone ? `<a href="tel:${encodeURIComponent(c.phone)}" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-black shrink-0">Ring</a>` : ''}
-          </div>
-        `).join('')
-        : '<div class="text-xs text-slate-500">Ingen kontakter funnet ennå. Trykk Oppdater når andre brukere har lagret profil.</div>';
-    }
-
-    document.getElementById('btn-open-contacts').addEventListener('click', () => {
-      renderContactsModalContent();
-      openM('modal-contacts');
-      pullDirectoryFromServer(false);
-    });
-    document.getElementById('btn-refresh-contacts').addEventListener('click', () => pullDirectoryFromServer(true));
-
-    // --- DAGENS UTFØRELSE ---
-    document.getElementById('btn-open-daily-report').addEventListener('click', () => {
-      document.getElementById('input-daily-note').value = state.dailyNote || '';
-      document.getElementById('daily-tasks-list').innerHTML = state.dailyTasks.map(t => `
-        <label class="flex gap-2 items-center bg-slate-950 border border-slate-800 p-2 rounded-xl text-xs">
-          <input type="checkbox" ${state.dailyChecks[t] ? 'checked' : ''} data-chk="${escapeHtml(t)}" />
-          <span>${escapeHtml(t)}</span>
-        </label>
-      `).join('');
-      document.querySelectorAll('[data-chk]').forEach(cb => cb.addEventListener('change', () => { state.dailyChecks[cb.dataset.chk] = cb.checked; saveState(); }));
-      openM('modal-daily-report');
-    });
-    document.getElementById('btn-save-daily-report').addEventListener('click', () => { state.dailyNote = document.getElementById('input-daily-note').value.trim(); saveState(); closeM('modal-daily-report'); toast('Dagens utførelse lagret'); });
-
-    // --- KALKULATOR & PTT ---
-    const calcBtn = document.getElementById('btn-open-calc');
-    let calcHold = null;
-    calcBtn.addEventListener('pointerdown', () => { calcHold = setTimeout(() => openM('modal-calc'), 350); });
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => calcBtn.addEventListener(ev, () => clearTimeout(calcHold)));
-    calcBtn.addEventListener('dblclick', () => openM('modal-calc'));
-    calcBtn.addEventListener('click', () => openM('modal-calc'));
-
-    document.querySelectorAll('[data-calc]').forEach(b => b.addEventListener('click', () => {
-      const v = b.dataset.calc;
-      if (v === 'C') calcExpr = '0';
-      else if (v === 'BS') calcExpr = calcExpr.length > 1 ? calcExpr.slice(0, -1) : '0';
-      else if (v === '=') { try { calcExpr = String(Function('"use strict";return (' + calcExpr.replace(/%/g, '/100') + ')')()); } catch { calcExpr = 'Feil'; } }
-      else calcExpr = (calcExpr === '0' || calcExpr === 'Feil') ? v : calcExpr + v;
-      document.getElementById('calc-display').value = calcExpr;
-    }));
-
-    document.getElementById('btn-ptt').addEventListener('click', () => state.pttUrl ? (window.location.href = state.pttUrl) : toast('Sett PTT-lenke i Admin'));
-
-    // --- PROSJEKTVALG, AKTIVE DELTAKERE & TEAM UP ---
     function setUserTeam(teamName) {
       const clean = String(teamName || '').trim();
       state.user.team = clean;
       if (state.activeShift) state.activeShift.teamName = clean;
-      // Oppdater også lokal oppføring i remoteUsers/contacts med én gang
       const myKey = ((state.user.email || state.user.name || '')).trim().toLowerCase();
-      (state.remoteUsers || []).forEach(u => {
-        if ((u.userId || u.email || u.name || '').trim().toLowerCase() === myKey) u.teamName = clean;
-      });
-      (state.contacts || []).forEach(c => {
-        if ((c.email || c.name || '').trim().toLowerCase() === myKey) c.team = clean;
-      });
-      saveState();
-      render();
-      renderProjectModalContent();
+      (state.remoteUsers || []).forEach(u => { if ((u.userId || u.email || u.name || '').trim().toLowerCase() === myKey) u.teamName = clean; });
+      (state.contacts || []).forEach(c => { if ((c.email || c.name || '').trim().toLowerCase() === myKey) c.team = clean; });
+      saveState(); render(); renderProjectModalContent();
       syncUserPresence(state.activeShift ? 'På jobb' : 'Aktiv');
       toast(clean ? `Koblet til team: ${clean}` : 'Jobber nå uavhengig');
     }
@@ -2096,11 +2083,7 @@
             <span>${escapeHtml(p.name)} ${p.number ? `(${escapeHtml(p.number)})` : ''}</span>
             ${cur && cur.id === p.id ? '<span class="text-[10px] font-black text-amber-300">Valgt</span>' : ''}
           </button>`).join('')
-        : '<div class="text-xs text-slate-500">Ingen prosjekter funnet ennå. Trykk ↻ Oppdater eller opprett prosjekt i Admin.</div>';
-
-      document.getElementById('project-detail-box').textContent = cur
-        ? `${cur.name}${cur.number ? ' (' + cur.number + ')' : ''}${cur.info ? ' · ' + cur.info : ''}`
-        : 'Ingen prosjekt valgt';
+        : '<div class="text-xs text-slate-500">Ingen prosjekter funnet ennå. Trykk ↻ Oppdater.</div>';
 
       document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => {
         state.selectedProjectId = b.dataset.p;
@@ -2109,7 +2092,30 @@
         toast('Prosjekt valgt');
       }));
 
-      // Team Up status og hurtigknapper for eksisterende team på prosjektet
+      // FANE 1: Info & Filer
+      const detBox = document.getElementById('project-detail-box');
+      if (cur) {
+        detBox.innerHTML = `
+          <div class="font-black text-sm text-amber-300">${escapeHtml(cur.name)} ${cur.number ? `<span class="text-slate-400 font-normal">(${escapeHtml(cur.number)})</span>` : ''}</div>
+          ${cur.info ? `<div><b class="text-slate-400">Info / Adresse:</b> ${escapeHtml(cur.info)}</div>` : ''}
+          ${cur.recipients ? `<div><b class="text-slate-400">Mottakere:</b> ${escapeHtml(cur.recipients)}</div>` : ''}
+          ${cur.params ? `<div><b class="text-slate-400">Parametere:</b> ${escapeHtml(cur.params)}</div>` : ''}
+        `;
+      } else {
+        detBox.textContent = 'Velg eller opprett et prosjekt.';
+      }
+      document.getElementById('proj-file-upload-wrap').classList.toggle('hidden', !(cur && isAdminEmail(state.user && state.user.email)));
+
+      const files = (state.remoteDrawings || []).filter(f => !cur || !f.projectName || f.projectName === cur.name);
+      document.getElementById('project-files-list').innerHTML = files.length
+        ? files.map(f => `
+          <a href="${escapeHtml(f.url || '#')}" target="_blank" rel="noopener" class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sky-300 hover:border-sky-500">
+            <span class="truncate font-bold">📄 ${escapeHtml(f.fileName || 'Fil')}</span>
+            <span class="text-[10px] text-slate-400 shrink-0 ml-2">Åpne ↗</span>
+          </a>`).join('')
+        : '<div class="text-xs text-slate-500">Ingen tegninger eller filer lastet opp på dette prosjektet ennå.</div>';
+
+      // FANE 2: Brukere & Team Up
       const myTeam = (state.user && state.user.team) ? state.user.team : '';
       const badge = document.getElementById('team-up-status-badge');
       badge.textContent = myTeam ? `Team: ${myTeam}` : 'Uavhengig';
@@ -2118,53 +2124,55 @@
         : 'px-2 py-0.5 rounded-full text-[10px] font-black bg-slate-800 text-slate-300';
       document.getElementById('input-team-up-name').value = myTeam;
 
-      // Finn aktive brukere på dette prosjektet (fra server + deg selv)
       const projUsersMap = new Map();
       (state.remoteUsers || []).forEach(u => {
         if (!u || !u.name) return;
-        const matchesProj = !cur || !u.projectId || u.projectId === cur.id || (u.projectName && u.projectName === cur.name);
-        if (matchesProj) {
-          const k = (u.userId || u.email || u.name).trim().toLowerCase();
-          projUsersMap.set(k, u);
+        if (!cur || !u.projectId || u.projectId === cur.id || (u.projectName && u.projectName === cur.name)) {
+          projUsersMap.set((u.userId || u.email || u.name).trim().toLowerCase(), u);
         }
       });
       if (state.user && state.user.name) {
-        const myKey = (state.user.email || state.user.name).trim().toLowerCase();
-        projUsersMap.set(myKey, {
-          name: state.user.name,
-          phone: state.user.phone || '',
-          email: state.user.email || '',
-          teamName: state.user.team || '',
-          status: state.activeShift ? 'På jobb' : 'Aktiv',
-          isMe: true
+        projUsersMap.set((state.user.email || state.user.name).trim().toLowerCase(), {
+          name: state.user.name, phone: state.user.phone || '', email: state.user.email || '',
+          teamName: state.user.team || '', status: state.activeShift ? 'På jobb' : 'Aktiv', isMe: true
         });
       }
       const projUsers = Array.from(projUsersMap.values());
-
-      // Vis hurtig-chips for eksisterende team på prosjektet (1 trykk for Team Up!)
       const existingTeams = Array.from(new Set(projUsers.map(u => (u.teamName || '').trim()).filter(Boolean)));
       const chipsEl = document.getElementById('existing-teams-chips');
       chipsEl.innerHTML = existingTeams.length
-        ? existingTeams.map(tn => `
-          <button type="button" data-join-team="${escapeHtml(tn)}" class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${myTeam === tn ? 'bg-sky-600 border-sky-300 text-white' : 'bg-slate-900 border-slate-700 text-sky-300'}">
-            🤝 ${escapeHtml(tn)}
-          </button>`).join('')
-        : '<span class="text-[10px] text-slate-500">Ingen aktive team på prosjektet ennå – skriv et navn under for å starte et team.</span>';
-
+        ? existingTeams.map(tn => `<button type="button" data-join-team="${escapeHtml(tn)}" class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${myTeam === tn ? 'bg-sky-600 border-sky-300 text-white' : 'bg-slate-900 border-slate-700 text-sky-300'}">🤝 ${escapeHtml(tn)}</button>`).join('')
+        : '<span class="text-[10px] text-slate-500">Ingen aktive team ennå – skriv et navn under for å starte et team.</span>';
       chipsEl.querySelectorAll('[data-join-team]').forEach(b => b.addEventListener('click', () => setUserTeam(b.dataset.joinTeam)));
 
-      const usersEl = document.getElementById('project-users-list');
-      usersEl.innerHTML = projUsers.length
+      document.getElementById('project-users-list').innerHTML = projUsers.length
         ? projUsers.map(u => `
           <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2">
             <div class="min-w-0">
               <div class="font-bold truncate">${escapeHtml(u.name)} ${u.isMe ? '<span class="text-[10px] text-emerald-400">(deg)</span>' : ''}</div>
-              <div class="text-[10px] text-slate-400">${u.teamName ? `🤝 Team: <b class="text-sky-300">${escapeHtml(u.teamName)}</b>` : 'Uavhengig'} · ${escapeHtml(u.status || 'Aktiv')}</div>
+              <div class="text-[10px] text-slate-400">${u.teamName ? `🤝 <b class="text-sky-300">${escapeHtml(u.teamName)}</b>` : 'Uavhengig'} · ${escapeHtml(u.status || 'Aktiv')}</div>
             </div>
             ${u.phone && !u.isMe ? `<a href="tel:${encodeURIComponent(u.phone)}" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-black shrink-0">Ring</a>` : ''}
-          </div>
-        `).join('')
-        : '<div class="text-xs text-slate-500">Ingen brukere registrert på prosjektet ennå.</div>';
+          </div>`).join('')
+        : '<div class="text-xs text-slate-500">Ingen brukere på prosjektet ennå.</div>';
+
+      // FANE 3: Timelister for prosjektet
+      const projShifts = (state.remoteShifts || []).filter(s => !cur || !s.projectName || s.projectName === cur.name);
+      const localShifts = (state.history || []).filter(h => !cur || h.projectId === cur.id || h.projectName === cur.name);
+      const shiftCards = projShifts.length
+        ? projShifts.map(s => `<div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex justify-between items-center gap-2"><div class="min-w-0"><div class="font-bold truncate">${escapeHtml(s.userName)} ${s.teamName ? `(${escapeHtml(s.teamName)})` : ''}</div><div class="text-[10px] text-slate-400">${escapeHtml(s.date)} · ${escapeHtml(s.start)}–${escapeHtml(s.end)}</div></div><span class="font-mono font-black text-emerald-300 shrink-0">${escapeHtml(s.netHours)} t</span></div>`)
+        : localShifts.map(h => `<div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex justify-between items-center gap-2"><div class="min-w-0"><div class="font-bold truncate">${escapeHtml(h.userName || 'Bruker')}</div><div class="text-[10px] text-slate-400">${fmtLocalDate(h.startTs)} · ${fmtLocalTime(h.startTs)}–${h.endTs ? fmtLocalTime(h.endTs) : ''}</div></div><span class="font-mono font-black text-emerald-300 shrink-0">${fmtHM(totals(h).net)}</span></div>`);
+      document.getElementById('project-timesheets-list').innerHTML = shiftCards.length ? shiftCards.join('') : '<div class="text-xs text-slate-500 text-center py-4">Ingen timelister registrert på dette prosjektet ennå.</div>';
+
+      // FANE 4: Avvik for prosjektet
+      const projDevs = (state.remoteDeviations || []).filter(d => !cur || !d.projectName || d.projectName === cur.name);
+      const localDevs = [...state.quickDeviations, ...state.history.flatMap(h => h.deviations || [])];
+      const devCards = projDevs.length
+        ? projDevs.map(d => `<div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex flex-col gap-0.5"><div class="flex justify-between text-[10px]"><b class="text-rose-300">${escapeHtml(d.category || 'Avvik')}</b><span class="text-slate-400">${escapeHtml(d.userName || '')}</span></div><div class="text-slate-100">${escapeHtml(d.desc)}</div></div>`)
+        : localDevs.map(d => `<div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5"><b class="text-rose-300">${escapeHtml(d.category || 'Avvik')}</b> · ${escapeHtml(d.desc)}</div>`);
+      document.getElementById('project-deviations-list').innerHTML = devCards.length ? devCards.join('') : '<div class="text-xs text-slate-500 text-center py-4">Ingen avvik registrert på dette prosjektet ennå.</div>';
+
+      switchProjectTab(currentProjTab);
     }
 
     document.getElementById('btn-project-pill').addEventListener('click', () => {
@@ -2173,76 +2181,164 @@
       pullDirectoryFromServer(false);
     });
     document.getElementById('btn-refresh-project-sync').addEventListener('click', () => pullDirectoryFromServer(true));
+    document.getElementById('btn-proj-new-dev').addEventListener('click', () => { closeM('modal-project'); openDevForm(null); });
     document.getElementById('btn-team-up-join').addEventListener('click', () => {
       const tn = document.getElementById('input-team-up-name').value.trim();
-      if (!tn) return toast('Skriv inn et team-navn først (f.eks. Team 1)');
+      if (!tn) return toast('Skriv inn et team-navn (f.eks. Team 1)');
       setUserTeam(tn);
     });
     document.getElementById('btn-team-up-solo').addEventListener('click', () => setUserTeam(''));
 
-    // --- ADMIN (KUN FOR Mostad91@gmail.com, INNE PÅ BRUKER) ---
+    async function uploadProjectFile(file, projectName) {
+      if (!file) return;
+      if (file.size > MAX_FILE_UPLOAD_BYTES) return toast('Filen er for stor (maks 4 MB)');
+      toast('Laster opp fil til Google Disk…');
+      const b64 = await blobToBase64(file);
+      if (!b64) return toast('Kunne ikke lese fil');
+      const res = await postJsonToSheet({
+        type: 'project_file_upload',
+        projectName: projectName || 'Uten prosjekt',
+        fileName: file.name,
+        mimeType: file.type || 'application/octet-stream',
+        fileBase64: b64
+      });
+      if (res && res.ok) {
+        toast('Fil lastet opp og delt på prosjektet');
+        pullDirectoryFromServer(false);
+      } else {
+        toast('Fil sendt (trykk ↻ Oppdater om et øyeblikk)');
+      }
+    }
+
+    document.getElementById('input-proj-file-upload').addEventListener('change', async e => {
+      const f = e.target.files && e.target.files[0];
+      const cur = getActiveProject();
+      e.target.value = '';
+      if (f && cur) await uploadProjectFile(f, cur.name);
+    });
+
+    // =====================================================================
+    // KONTAKTLISTE, DAGENS UTFØRELSE & PTT
+    // =====================================================================
+    function renderContactsModalContent() {
+      const list = state.contacts || [];
+      document.getElementById('contacts-list').innerHTML = list.length
+        ? list.map(c => `
+          <div class="flex justify-between items-center bg-slate-950 border border-slate-800 p-2.5 rounded-xl gap-2">
+            <div class="min-w-0">
+              <div class="font-bold truncate">${escapeHtml(c.name || 'Bruker')} ${c.team ? `<span class="text-sky-300 font-normal">(${escapeHtml(c.team)})</span>` : '<span class="text-slate-500 font-normal">(Uavhengig)</span>'}</div>
+              <div class="text-slate-400 truncate">${escapeHtml(c.phone || '')} ${c.email ? '· ' + escapeHtml(c.email) : ''}</div>
+              ${c.projectName ? `<div class="text-[10px] text-amber-300/80 truncate">Prosjekt: ${escapeHtml(c.projectName)}</div>` : ''}
+            </div>
+            ${c.phone ? `<a href="tel:${encodeURIComponent(c.phone)}" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-black shrink-0">Ring</a>` : ''}
+          </div>`).join('')
+        : '<div class="text-xs text-slate-500">Ingen kontakter funnet ennå.</div>';
+    }
+    document.getElementById('btn-open-contacts').addEventListener('click', () => { renderContactsModalContent(); openM('modal-contacts'); pullDirectoryFromServer(false); });
+    document.getElementById('btn-refresh-contacts').addEventListener('click', () => pullDirectoryFromServer(true));
+
+    document.getElementById('btn-open-daily-report').addEventListener('click', () => {
+      document.getElementById('input-daily-note').value = state.dailyNote || '';
+      document.getElementById('daily-tasks-list').innerHTML = state.dailyTasks.map(t => `<label class="flex gap-2 items-center bg-slate-950 border border-slate-800 p-2 rounded-xl text-xs"><input type="checkbox" ${state.dailyChecks[t] ? 'checked' : ''} data-chk="${escapeHtml(t)}" /><span>${escapeHtml(t)}</span></label>`).join('');
+      document.querySelectorAll('[data-chk]').forEach(cb => cb.addEventListener('change', () => { state.dailyChecks[cb.dataset.chk] = cb.checked; saveState(); }));
+      openM('modal-daily-report');
+    });
+    document.getElementById('btn-save-daily-report').addEventListener('click', () => { state.dailyNote = document.getElementById('input-daily-note').value.trim(); saveState(); closeM('modal-daily-report'); toast('Dagens utførelse lagret'); });
+
+    document.getElementById('btn-ptt').addEventListener('click', () => state.pttUrl ? (window.location.href = state.pttUrl) : toast('Sett Walkie-talkie / PTT-lenke i Admin'));
+
+    // =====================================================================
+    // ADMIN (KUN Mostad91@gmail.com – HUSKER OPPLÅSING ETTER 1. GANG)
+    // =====================================================================
     document.getElementById('btn-open-admin').addEventListener('click', () => {
       const curEmail = document.getElementById('input-user-email').value || (state.user && state.user.email) || '';
-      if (!isAdminEmail(curEmail) && !isAdminEmail(state.user && state.user.email)) {
-        return; // Skjult sikkerhetssperre
+      if (!isAdminEmail(curEmail) && !isAdminEmail(state.user && state.user.email)) return;
+      if (state.adminUnlocked) {
+        closeM('modal-user');
+        openM('modal-admin');
+        return;
       }
-      document.getElementById('input-admin-password').value = '';
+      document.getElementById('input-admin-pin').value = '';
       openM('modal-admin-auth');
     });
+
     document.getElementById('btn-admin-login').addEventListener('click', () => {
-      if (document.getElementById('input-admin-password').value === state.adminPassword) {
+      const entered = document.getElementById('input-admin-pin').value.trim();
+      if (entered === state.adminPassword) {
+        state.adminUnlocked = true;
+        saveState();
         closeM('modal-admin-auth');
         closeM('modal-user');
         openM('modal-admin');
-      } else toast('Feil passord');
+        toast('Admin låst opp (huskes på denne enheten)');
+      } else {
+        toast('Feil kode');
+      }
     });
 
-    document.getElementById('admin-menu-project').addEventListener('click', () => openM('modal-admin-project'));
-    document.getElementById('btn-admin-add-project').addEventListener('click', () => {
-      const name = document.getElementById('admin-proj-name').value.trim(); if (!name) return;
+    document.getElementById('btn-admin-lock').addEventListener('click', () => {
+      state.adminUnlocked = false;
+      saveState();
+      closeM('modal-admin');
+      toast('Admin låst');
+    });
+
+    let pendingAdminProjFile = null;
+    document.getElementById('admin-proj-file').addEventListener('change', e => {
+      pendingAdminProjFile = (e.target.files && e.target.files[0]) || null;
+      document.getElementById('admin-proj-file-label').textContent = pendingAdminProjFile
+        ? ('📎 ' + pendingAdminProjFile.name)
+        : '📎 Legg ved tegning / fil (valgfritt)';
+    });
+
+    document.getElementById('admin-menu-project').addEventListener('click', () => {
+      pendingAdminProjFile = null;
+      document.getElementById('admin-proj-file').value = '';
+      document.getElementById('admin-proj-file-label').textContent = '📎 Legg ved tegning / fil (valgfritt)';
+      openM('modal-admin-project');
+    });
+
+    document.getElementById('btn-admin-add-project').addEventListener('click', async () => {
+      const name = document.getElementById('admin-proj-name').value.trim();
+      if (!name) return toast('Skriv inn prosjektnavn');
       const p = {
         id: 'p-' + Date.now(),
         name,
         number: document.getElementById('admin-proj-number').value.trim(),
-        info: document.getElementById('admin-proj-info').value.trim()
+        recipients: document.getElementById('admin-proj-recipients').value.trim(),
+        info: document.getElementById('admin-proj-info').value.trim(),
+        params: document.getElementById('admin-proj-params').value.trim()
       };
       state.projects.push(p);
       state.selectedProjectId = p.id;
-      document.getElementById('admin-proj-name').value = '';
-      document.getElementById('admin-proj-number').value = '';
-      document.getElementById('admin-proj-info').value = '';
+      ['admin-proj-name', 'admin-proj-number', 'admin-proj-recipients', 'admin-proj-info', 'admin-proj-params'].forEach(id => document.getElementById(id).value = '');
       saveState(); render(); closeM('modal-admin-project');
-      syncToSheet({ type: 'project_upsert', id: p.id, name: p.name, number: p.number, info: p.info });
+      syncToSheet({ type: 'project_upsert', ...p });
       syncUserPresence(state.activeShift ? 'På jobb' : 'Aktiv');
-      toast('Prosjekt opprettet & synkronisert til alle brukere');
+      toast('Prosjekt opprettet & synket til alle');
+      if (pendingAdminProjFile) {
+        const f = pendingAdminProjFile;
+        pendingAdminProjFile = null;
+        await uploadProjectFile(f, p.name);
+      }
     });
 
     document.getElementById('admin-menu-timesheets').addEventListener('click', () => {
       const el = document.getElementById('admin-timesheets-list');
-      el.innerHTML = state.history.length
-        ? state.history.map((h, i) => `
-          <div class="flex justify-between items-center gap-2 bg-slate-950 p-2 rounded-lg border border-slate-800">
-            <span class="truncate">${escapeHtml(h.userName || '')} · ${escapeHtml(h.projectName)} · Netto ${fmtHM(totals(h).net)}</span>
-            <button type="button" data-admin-del-ts="${i}" class="hold-btn px-2 py-1 rounded bg-rose-950/70 border border-rose-500/40 text-rose-300 text-[10px] font-bold shrink-0"><span class="hold-fill"></span><span class="hold-label">Slett</span></button>
-          </div>
-        `).join('')
-        : 'Ingen timelister';
-      el.querySelectorAll('[data-admin-del-ts]').forEach(b => {
-        const i = Number(b.dataset.adminDelTs);
-        bindHold(b, 3000, () => {
-          const removed = state.history.splice(i, 1)[0];
-          saveState();
-          document.getElementById('admin-menu-timesheets').click();
-          triggerUndo('Timeliste slettet', () => { state.history.splice(i, 0, removed); });
-          toast('Timeliste slettet');
-        });
-      });
+      const list = (state.remoteShifts && state.remoteShifts.length) ? state.remoteShifts : state.history;
+      el.innerHTML = list.length
+        ? list.map(h => `<div class="bg-slate-950 p-2 rounded-lg border border-slate-800 flex justify-between gap-2"><span class="truncate">${escapeHtml(h.userName || '')} · ${escapeHtml(h.projectName || '')}</span><span class="font-mono text-emerald-300 shrink-0">${h.netHours ? (escapeHtml(h.netHours) + ' t') : fmtHM(totals(h).net)}</span></div>`).join('')
+        : 'Ingen timelister ennå';
       openM('modal-admin-timesheets');
     });
 
     document.getElementById('admin-menu-deviations').addEventListener('click', () => {
-      const all = [...state.quickDeviations, ...state.history.flatMap(h => h.deviations || [])];
-      document.getElementById('admin-deviations-list').innerHTML = all.map(d => `<div class="bg-slate-950 p-2 rounded-lg border border-slate-800">${escapeHtml(d.desc)}</div>`).join('') || 'Ingen avvik';
+      const list = (state.remoteDeviations && state.remoteDeviations.length)
+        ? state.remoteDeviations
+        : [...state.quickDeviations, ...state.history.flatMap(h => h.deviations || [])];
+      document.getElementById('admin-deviations-list').innerHTML = list.length
+        ? list.map(d => `<div class="bg-slate-950 p-2 rounded-lg border border-slate-800"><b class="text-rose-300">${escapeHtml(d.category || 'Avvik')}</b> · ${escapeHtml(d.desc)}</div>`).join('')
+        : 'Ingen avvik';
       openM('modal-admin-deviations');
     });
 
@@ -2278,7 +2374,7 @@
       toast('Test sendt til Google Sheets');
     });
 
-    // Oppstart: tegn UI, start klokke, og hent felles prosjekter & brukere i bakgrunnen
+    // Oppstart
     render();
     tick();
     setInterval(tick, 1000);
