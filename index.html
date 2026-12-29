@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#020617" />
-  <title>Timelogger &amp; Avvik – v7.2</title>
+  <title>Timelogger &amp; Avvik – v7.3</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
@@ -60,32 +60,31 @@
       </div>
     </header>
 
-    <!-- KORT DATO (tirsdag 29. des) OVER KLOKKE – KLIKKBAR FOR KALENDER -->
-    <section class="flex flex-col items-center justify-center pt-0.5 pb-0.5">
-      <button id="btn-open-calendar" type="button" title="Åpne kalender" class="btn-press flex flex-col items-center justify-center px-4 py-1 rounded-2xl hover:bg-slate-800/40">
-        <span id="live-date" class="text-xs font-bold text-slate-300 capitalize">--</span>
-        <div id="live-clock" class="font-mono text-3xl font-black tracking-tight text-white leading-tight tabular-nums mt-0.5">--:--</div>
+    <!-- KOMPAKT TOPP: DATO + KLOKKE (venstre) + APP-SNARVEIER FORDELT I TOMROMMET (3x2 grid høyre) -->
+    <section id="shortcuts-card" class="flex items-center gap-2 pt-0.5">
+      <!-- Dato over klokke (samme størrelse, klikkbar for kalender) -->
+      <button id="btn-open-calendar" type="button" title="Åpne kalender" class="btn-press flex flex-col items-start justify-center px-1.5 py-1 rounded-2xl hover:bg-slate-800/40 shrink-0">
+        <span id="live-date" class="text-[11px] font-bold text-slate-300 capitalize leading-tight">--</span>
+        <div id="live-clock" class="font-mono text-3xl font-black tracking-tight text-white leading-none tabular-nums mt-0.5">--:--</div>
       </button>
-    </section>
 
-    <!-- APP-SNARVEIBOKS: ✨ Gemini | G Google (native apper) | 📁 Prosjektmappe | 📷 Kamera | + | + -->
-    <section id="shortcuts-card" class="bg-slate-950/90 border border-slate-800 rounded-2xl px-2 py-2">
-      <div id="shortcuts-bar" class="grid grid-cols-6 gap-1">
-        <button id="btn-sc-gemini" type="button" class="btn-press rounded-xl bg-slate-900 border border-indigo-500/40 py-2 px-0.5 flex flex-col items-center justify-center gap-0.5 text-center">
-          <span class="text-sm leading-none">✨</span>
-          <span class="text-[9px] font-black text-indigo-200 truncate w-full">Gemini</span>
+      <!-- App-snarveier fordelt utover tomrommet (3x2 grid) -->
+      <div id="shortcuts-bar" class="flex-1 min-w-0 grid grid-cols-3 gap-1">
+        <button id="btn-sc-gemini" type="button" class="btn-press min-h-[32px] rounded-xl bg-slate-950/90 border border-indigo-500/45 px-1.5 py-1 flex items-center justify-center gap-1 min-w-0">
+          <span class="text-xs leading-none shrink-0">✨</span>
+          <span class="text-[10px] font-black text-indigo-200 truncate">Gemini</span>
         </button>
-        <button id="btn-google-folder" type="button" class="btn-press rounded-xl bg-slate-900 border border-slate-700 py-2 px-0.5 flex flex-col items-center justify-center gap-0.5 text-center">
-          <span class="text-sm leading-none font-black text-sky-300">G</span>
-          <span class="text-[9px] font-black text-slate-200 truncate w-full">Google</span>
+        <button id="btn-google-folder" type="button" class="btn-press min-h-[32px] rounded-xl bg-slate-950/90 border border-slate-700 px-1.5 py-1 flex items-center justify-center gap-1 min-w-0">
+          <span class="text-xs leading-none font-black text-sky-300 shrink-0">G</span>
+          <span class="text-[10px] font-black text-slate-200 truncate">Google</span>
         </button>
-        <button id="btn-project-folder" type="button" class="btn-press rounded-xl bg-slate-900 border border-amber-500/40 py-2 px-0.5 flex flex-col items-center justify-center gap-0.5 text-center">
-          <span class="text-sm leading-none">📁</span>
-          <span class="text-[9px] font-black text-amber-200 truncate w-full">Prosjekt</span>
+        <button id="btn-project-folder" type="button" class="btn-press min-h-[32px] rounded-xl bg-slate-950/90 border border-amber-500/45 px-1.5 py-1 flex items-center justify-center gap-1 min-w-0">
+          <span class="text-xs leading-none shrink-0">📁</span>
+          <span class="text-[10px] font-black text-amber-200 truncate">Prosjekt</span>
         </button>
-        <button id="btn-quick-camera" type="button" class="btn-press rounded-xl bg-slate-900 border border-emerald-500/40 py-2 px-0.5 flex flex-col items-center justify-center gap-0.5 text-center">
-          <span class="text-sm leading-none">📷</span>
-          <span class="text-[9px] font-black text-emerald-200 truncate w-full">Kamera</span>
+        <button id="btn-quick-camera" type="button" class="btn-press min-h-[32px] rounded-xl bg-slate-950/90 border border-emerald-500/45 px-1.5 py-1 flex items-center justify-center gap-1 min-w-0">
+          <span class="text-xs leading-none shrink-0">📷</span>
+          <span class="text-[10px] font-black text-emerald-200 truncate">Kamera</span>
         </button>
         <div id="custom-shortcut-slot-0" class="contents"></div>
         <div id="custom-shortcut-slot-1" class="contents"></div>
@@ -157,7 +156,7 @@
 
       <!-- Rød TEST-modus indikator -->
       <div id="test-mode-banner" class="hidden items-center justify-between gap-2 px-3 py-2 rounded-xl bg-red-950/85 border border-red-500 text-[11px] font-bold text-red-100">
-        <span>🔴 TEST-NOTAT (<span id="test-round-label">v7.2</span>) – kun til Testnotater</span>
+        <span>🔴 TEST-NOTAT (<span id="test-round-label">v7.3</span>) – kun til Testnotater</span>
         <button id="btn-cancel-test-mode" type="button" class="px-2 py-0.5 rounded bg-slate-900 border border-red-400/50 text-red-200 font-black shrink-0">Avbryt</button>
       </div>
 
@@ -432,7 +431,7 @@
       <div class="flex justify-between items-center gap-2">
         <div class="flex items-center gap-2 min-w-0">
           <h2 class="font-black text-base truncate">👤 Brukerprofil</h2>
-          <!-- Admin-knapp flyttet OPP ved siden av Brukerprofil (kun synlig for Mostad91@gmail.com) -->
+          <!-- Admin-knapp flyttet OPP ved siden av Brukerprofil (synlig for Alexander & Olav) -->
           <button id="btn-open-admin" type="button" class="hidden btn-press px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[11px] font-black shrink-0">🛡️ Admin</button>
         </div>
         <button data-close-modal="modal-user" class="px-2 py-1 rounded bg-slate-800 text-xs shrink-0">Lukk</button>
@@ -748,7 +747,7 @@
   <div id="modal-admin-settings" class="hidden fixed inset-0 z-[82] bg-black/80 flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-4 flex flex-col gap-2">
       <div class="flex justify-between items-center"><h2 class="font-black">Lenker, synk &amp; kode</h2><button data-close-modal="modal-admin-settings" class="px-2 py-1 rounded bg-slate-800 text-xs">Lukk</button></div>
-      <input id="admin-test-round" type="text" autocomplete="off" placeholder="Aktiv testrunde (f.eks. Test v7.2)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
+      <input id="admin-test-round" type="text" autocomplete="off" placeholder="Aktiv testrunde (f.eks. Test v7.3)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
       <input id="admin-ptt-url" type="text" autocomplete="off" placeholder="PTT / Zello / tel: URL" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
       <input id="admin-sync-url" type="url" autocomplete="off" placeholder="Google Apps Script Web App-URL (/exec)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
       <input id="admin-new-pass" type="text" readonly onfocus="this.removeAttribute('readonly')" autocomplete="off" placeholder="Ny admin-kode (valgfritt)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
@@ -770,10 +769,10 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v7.2';
-    const ADMIN_EMAIL = 'mostad91@gmail.com';
-    const KEY = 'timelogger_avvik_v72_gemini';
-    const PREV_KEYS = ['timelogger_avvik_v71_gemini', 'timelogger_avvik_v7_gemini', 'timelogger_avvik_v6_gemini'];
+    const APP_VERSION = 'v7.3';
+    const ADMIN_EMAILS = ['mostad91@gmail.com', 'olaveliaslerberg@gmail.com'];
+    const KEY = 'timelogger_avvik_v73_gemini';
+    const PREV_KEYS = ['timelogger_avvik_v72_gemini', 'timelogger_avvik_v71_gemini', 'timelogger_avvik_v7_gemini', 'timelogger_avvik_v6_gemini'];
     const OLD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwD16f0doYOk_dn4QUsdPqLhsqr4LEJyf871rqrRz4JZDJDOBnVKLadQETIBjZP-fE/exec';
     const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbx4o7CV34B3C537wk2SXaC8lxHvf14-lfPuH_uxEAH4cyFkdDTguuEB6VMKZFGo2EHIeQ/exec';
     const DEV_CATS = ['Tegning', 'Armering', 'Støp', 'Vær', 'HMS', 'Logistikk', 'Annet'];
@@ -934,7 +933,7 @@
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
-    function isAdminEmail(email) { return String(email || '').trim().toLowerCase() === ADMIN_EMAIL; }
+    function isAdminEmail(email) { return ADMIN_EMAILS.includes(String(email || '').trim().toLowerCase()); }
 
     function updateAdminButtonVisibility(emailOverride) {
       const btn = document.getElementById('btn-open-admin');
@@ -1208,9 +1207,9 @@
         const sc = slots[i];
         if (sc && (sc.url || sc.appKey)) {
           host.innerHTML = `
-            <button type="button" data-sc-open="${i}" class="btn-press no-select rounded-xl bg-slate-900 border border-slate-700 py-2 px-0.5 flex flex-col items-center justify-center gap-0.5 text-center">
-              <span class="text-sm leading-none">${escapeHtml(sc.icon || '🔗')}</span>
-              <span class="text-[9px] font-bold text-slate-200 truncate w-full">${escapeHtml(sc.label || 'App')}</span>
+            <button type="button" data-sc-open="${i}" class="btn-press no-select min-h-[32px] rounded-xl bg-slate-950/90 border border-slate-700 px-1.5 py-1 flex items-center justify-center gap-1 min-w-0">
+              <span class="text-xs leading-none shrink-0">${escapeHtml(sc.icon || '🔗')}</span>
+              <span class="text-[10px] font-bold text-slate-200 truncate">${escapeHtml(sc.label || 'App')}</span>
             </button>`;
           const btn = host.querySelector('[data-sc-open]');
           let holdT = null, held = false;
@@ -1219,8 +1218,8 @@
           btn.addEventListener('click', () => { if (!held) openNativeApp(sc.appKey || '', sc.url || ''); });
         } else {
           host.innerHTML = `
-            <button type="button" data-sc-add="${i}" title="Legg til egen snarvei" class="btn-press rounded-xl bg-slate-900/50 border border-dashed border-slate-700 py-2 px-0.5 flex flex-col items-center justify-center text-slate-400 hover:text-white hover:border-slate-500">
-              <span class="text-lg font-black leading-none">+</span>
+            <button type="button" data-sc-add="${i}" title="Legg til egen snarvei" class="btn-press min-h-[32px] rounded-xl bg-slate-950/50 border border-dashed border-slate-700 px-1.5 py-1 flex items-center justify-center text-slate-400 hover:text-white hover:border-slate-500">
+              <span class="text-sm font-black leading-none">+</span>
             </button>`;
           host.querySelector('[data-sc-add]').addEventListener('click', () => openShortcutEditor(i));
         }
